@@ -5,21 +5,94 @@
     let allRecords = [];
     let currentMainView = 'matriz'; // 'matriz' | 'detalle'
 
+    // Lista maestra de marcas ordenadas
+    let allBrandsSorted = [];
+
     // Estado Matriz Gerencial
     let matrizDesdeAnio = 2025;
     let matrizDesdeMes = 1;
     let matrizHastaAnio = 2026;
     let matrizHastaMes = 5;
     let matrizDesglose = 'categoria';
-    let matrizMarca = 'ALL';
+    let matrizSelectedBrands = new Set(); // vacío = todas las marcas
+    let matrizTipoGarantia = 'ALL'; // 'ALL' | 'TOTAL' | 'PARCIAL' | 'OTRAS'
 
     let chartCasos = null;
     let chartTiempos = null;
 
     // Estado Auditoría Detallada
+    let detalleSelectedBrands = new Set(['HISENSE']); // vacío = todas las marcas
+    let detalleTipoGarantia = 'ALL'; // 'ALL' | 'TOTAL' | 'PARCIAL' | 'OTRAS'
     let filteredDetalleRecords = [];
     let currentPage = 1;
     let pageSize = 25;
+
+    let matrizPickerCtrl = null;
+    let detallePickerCtrl = null;
+
+    function matchesTipoGarantia(record, tipoFiltro) {
+        if (!tipoFiltro || tipoFiltro === 'ALL') return true;
+        const tg = (record.tipo_garantia || '').toUpperCase();
+        if (tipoFiltro === 'TOTAL') return tg.includes('TOTAL');
+        if (tipoFiltro === 'PARCIAL') return tg.includes('PARCIAL');
+        if (tipoFiltro === 'OTRAS') return !tg.includes('TOTAL') && !tg.includes('PARCIAL');
+        return true;
+    }
+
+    function matchesBrandSet(record, brandSet) {
+        if (!brandSet || brandSet.size === 0 || (allBrandsSorted.length > 0 && brandSet.size === allBrandsSorted.length)) {
+            return true;
+        }
+        return brandSet.has((record.marca || '').trim().toUpperCase());
+    }
+
+    function getTipoGarantiaLabel(tipoFiltro) {
+        if (tipoFiltro === 'TOTAL') return 'Solo Garantía Total';
+        if (tipoFiltro === 'PARCIAL') return 'Solo Garantía Parcial';
+        if (tipoFiltro === 'OTRAS') return 'Otros Estados';
+        return 'Todas las Garantías';
+    }
+
+    function formatBrandSummaryLabel(brandSet) {
+        if (!brandSet || brandSet.size === 0 || (allBrandsSorted.length > 0 && brandSet.size === allBrandsSorted.length)) {
+            return `Todas las Marcas (${allBrandsSorted.length})`;
+        }
+        const arr = Array.from(brandSet).sort();
+        if (arr.length === 1) return arr[0];
+        if (arr.length <= 2) return arr.join(', ');
+        return `${arr.length} marcas seleccionadas`;
+    }
+
+    function formatBrandMetaLabel(brandSet) {
+        if (!brandSet || brandSet.size === 0 || (allBrandsSorted.length > 0 && brandSet.size === allBrandsSorted.length)) {
+            return 'Todas las Marcas (Consolidado)';
+        }
+        const arr = Array.from(brandSet).sort();
+        if (arr.length <= 5) return arr.join(', ');
+        return `${arr.slice(0, 5).join(', ')} (+${arr.length - 5} más)`;
+    }
+
+    function sanitizeFilenamePart(str) {
+        return String(str || '').toUpperCase().replace(/[^A-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'MARCAS';
+    }
+
+    function buildBrandFilenameToken(brandSet) {
+        if (!brandSet || brandSet.size === 0 || (allBrandsSorted.length > 0 && brandSet.size === allBrandsSorted.length)) {
+            return 'TodasLasMarcas';
+        }
+        const arr = Array.from(brandSet).sort();
+        if (arr.length <= 3) return arr.map(sanitizeFilenamePart).join('_');
+        return `${arr.length}_Marcas`;
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     const MESES_NOMBRES = {
         1: 'ENERO', 2: 'FEBRERO', 3: 'MARZO', 4: 'ABRIL',
@@ -75,8 +148,8 @@
         const mDesglose = document.getElementById('matriz-desglose');
         if (mDesglose) mDesglose.addEventListener('change', (e) => { matrizDesglose = e.target.value; calcularMatriz(); });
 
-        const mMarca = document.getElementById('matriz-filtro-marca');
-        if (mMarca) mMarca.addEventListener('change', (e) => { matrizMarca = e.target.value; calcularMatriz(); });
+        const mTipo = document.getElementById('matriz-filtro-tipo');
+        if (mTipo) mTipo.addEventListener('change', (e) => { matrizTipoGarantia = e.target.value; calcularMatriz(); });
 
         const mDMes = document.getElementById('matriz-desde-mes');
         const mDAnio = document.getElementById('matriz-desde-anio');
@@ -89,8 +162,13 @@
         if (mHAnio) mHAnio.addEventListener('change', (e) => { deseleccionarBotonesRapidosMatriz(); matrizHastaAnio = parseInt(e.target.value); calcularMatriz(); });
 
         // Listeners Detalle
-        const fMarca = document.getElementById('filtro-marca');
-        if (fMarca) fMarca.addEventListener('change', () => { currentPage = 1; aplicarFiltrosDetalle(); });
+        const fTipo = document.getElementById('filtro-tipo-garantia');
+        if (fTipo) fTipo.addEventListener('change', (e) => {
+            detalleTipoGarantia = e.target.value;
+            actualizarEstadoVisualKPIs();
+            currentPage = 1;
+            aplicarFiltrosDetalle();
+        });
 
         const fDMes = document.getElementById('filtro-desde-mes');
         const fDAnio = document.getElementById('filtro-desde-anio');
@@ -155,50 +233,235 @@
     };
 
     // =========================================================================
-    // POBLAR MARCAS
+    // SELECTORES MULTI-MARCA REUTILIZABLES (MATRIZ & DETALLE)
     // =========================================================================
-    function poblarSelectoresMarcas() {
-        const marcasSet = new Set();
-        allRecords.forEach(r => {
-            if (r.marca && r.marca !== 'DESCONOCIDA') {
-                marcasSet.add(r.marca.trim().toUpperCase());
+    function setupMultiBrandPicker(cfg) {
+        const wrap = document.getElementById(cfg.wrapId);
+        const btn = document.getElementById(cfg.btnId);
+        const label = document.getElementById(cfg.labelId);
+        const arrow = document.getElementById(cfg.arrowId);
+        const panel = document.getElementById(cfg.panelId);
+        const search = document.getElementById(cfg.searchId);
+        const btnAll = document.getElementById(cfg.btnAllId);
+        const btnClear = document.getElementById(cfg.btnClearId);
+        const selCount = document.getElementById(cfg.selCountId);
+        const list = document.getElementById(cfg.listId);
+        const chips = document.getElementById(cfg.chipsId);
+        const brandSet = cfg.brandSet;
+
+        if (!btn || !panel || !list) return null;
+
+        function renderChips() {
+            if (!chips) return;
+            const n = brandSet.size;
+            if (n === 0 || n === allBrandsSorted.length) {
+                chips.innerHTML = '';
+                chips.classList.add('hidden');
+                return;
+            }
+            chips.classList.remove('hidden');
+            const arr = Array.from(brandSet).sort();
+            chips.innerHTML = '';
+
+            const prefix = document.createElement('span');
+            prefix.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1';
+            prefix.textContent = 'Marcas activas:';
+            chips.appendChild(prefix);
+
+            if (arr.length <= 10) {
+                arr.forEach(m => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 transition-colors cursor-pointer';
+                    chip.title = `Quitar ${m}`;
+                    chip.innerHTML = `<span>${escapeHtml(m)}</span><span class="font-black">×</span>`;
+                    chip.addEventListener('click', () => {
+                        brandSet.delete(m);
+                        syncUI();
+                        cfg.onChange();
+                    });
+                    chips.appendChild(chip);
+                });
+            } else {
+                const summary = document.createElement('span');
+                summary.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800';
+                summary.textContent = `${arr.length} marcas seleccionadas`;
+                chips.appendChild(summary);
+            }
+
+            if (arr.length > 1) {
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.className = 'text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline ml-1 cursor-pointer';
+                clearBtn.textContent = 'Ver todas';
+                clearBtn.addEventListener('click', () => {
+                    brandSet.clear();
+                    syncUI();
+                    cfg.onChange();
+                });
+                chips.appendChild(clearBtn);
+            }
+        }
+
+        function syncUI() {
+            if (label) label.textContent = formatBrandSummaryLabel(brandSet);
+            if (selCount) {
+                if (brandSet.size === 0 || brandSet.size === allBrandsSorted.length) {
+                    selCount.textContent = 'Todas';
+                } else {
+                    selCount.textContent = `${brandSet.size} sel.`;
+                }
+            }
+            list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = brandSet.has(cb.dataset.brand);
+            });
+            renderChips();
+        }
+
+        // Poblar checkboxes
+        list.innerHTML = '';
+        allBrandsSorted.forEach(m => {
+            const lbl = document.createElement('label');
+            lbl.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors';
+            lbl.dataset.brandLower = m.toLowerCase();
+
+            const left = document.createElement('span');
+            left.className = 'flex items-center gap-2 min-w-0';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.dataset.brand = m;
+            cb.checked = brandSet.has(m);
+            cb.className = 'rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer';
+            cb.addEventListener('change', () => {
+                if (cb.checked) brandSet.add(m);
+                else brandSet.delete(m);
+                syncUI();
+                cfg.onChange();
+            });
+
+            const txt = document.createElement('span');
+            txt.className = 'truncate';
+            txt.textContent = m;
+
+            left.appendChild(cb);
+            left.appendChild(txt);
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'text-[10px] font-mono text-slate-400 shrink-0';
+            countSpan.textContent = cfg.brandCounts[m] || 0;
+
+            lbl.appendChild(left);
+            lbl.appendChild(countSpan);
+            list.appendChild(lbl);
+        });
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = panel.classList.contains('hidden');
+            // Cerrar otros paneles abiertos
+            document.querySelectorAll('#matriz-marca-panel, #detalle-marca-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('#matriz-marca-arrow, #detalle-marca-arrow').forEach(a => a.classList.remove('rotate-180'));
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                if (arrow) arrow.classList.add('rotate-180');
+                if (search) setTimeout(() => search.focus(), 50);
             }
         });
-        const marcasOrdenadas = Array.from(marcasSet).sort();
 
-        // 1. Selector Matriz
-        const selMatriz = document.getElementById('matriz-filtro-marca');
-        if (selMatriz) {
-            const currentVal = selMatriz.value || matrizMarca || 'ALL';
-            selMatriz.innerHTML = `<option value="ALL">Todas las Marcas (General - ${marcasOrdenadas.length} marcas)</option>`;
-            marcasOrdenadas.forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = m;
-                if (m === currentVal) opt.selected = true;
-                selMatriz.appendChild(opt);
+        panel.addEventListener('click', (e) => e.stopPropagation());
+
+        document.addEventListener('click', (e) => {
+            if (wrap && !wrap.contains(e.target)) {
+                panel.classList.add('hidden');
+                if (arrow) arrow.classList.remove('rotate-180');
+            }
+        });
+
+        if (search) {
+            search.addEventListener('input', () => {
+                const q = search.value.trim().toLowerCase();
+                list.querySelectorAll('label').forEach(lbl => {
+                    const match = !q || lbl.dataset.brandLower.includes(q);
+                    lbl.classList.toggle('hidden', !match);
+                });
             });
         }
 
-        // 2. Selector Detalle
-        const selDetalle = document.getElementById('filtro-marca');
-        if (selDetalle) {
-            const currentVal = selDetalle.value || 'HISENSE';
-            selDetalle.innerHTML = `<option value="ALL">Todas las Marcas (${marcasOrdenadas.length} marcas)</option>`;
-            marcasOrdenadas.forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = m;
-                if (m === currentVal) opt.selected = true;
-                selDetalle.appendChild(opt);
+        if (btnAll) {
+            btnAll.addEventListener('click', () => {
+                allBrandsSorted.forEach(m => brandSet.add(m));
+                syncUI();
+                cfg.onChange();
             });
         }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', () => {
+                brandSet.clear();
+                syncUI();
+                cfg.onChange();
+            });
+        }
+
+        syncUI();
+        return { syncUI };
+    }
+
+    function poblarSelectoresMarcas() {
+        const brandCounts = {};
+        allRecords.forEach(r => {
+            if (r.marca && r.marca !== 'DESCONOCIDA') {
+                const m = r.marca.trim().toUpperCase();
+                brandCounts[m] = (brandCounts[m] || 0) + 1;
+            }
+        });
+        allBrandsSorted = Object.keys(brandCounts).sort();
+
+        // Asegurar que la selección inicial de detalle exista en los datos
+        if (detalleSelectedBrands.size === 1 && detalleSelectedBrands.has('HISENSE') && !brandCounts['HISENSE']) {
+            detalleSelectedBrands.clear();
+        }
+
+        matrizPickerCtrl = setupMultiBrandPicker({
+            wrapId: 'matriz-marca-dropdown-wrap',
+            btnId: 'matriz-marca-btn',
+            labelId: 'matriz-marca-label',
+            arrowId: 'matriz-marca-arrow',
+            panelId: 'matriz-marca-panel',
+            searchId: 'matriz-marca-search',
+            btnAllId: 'btn-matriz-marcas-todas',
+            btnClearId: 'btn-matriz-marcas-limpiar',
+            selCountId: 'matriz-marca-sel-count',
+            listId: 'matriz-marca-checkboxes',
+            chipsId: 'matriz-marca-chips',
+            brandSet: matrizSelectedBrands,
+            brandCounts,
+            onChange: () => calcularMatriz()
+        });
+
+        detallePickerCtrl = setupMultiBrandPicker({
+            wrapId: 'detalle-marca-dropdown-wrap',
+            btnId: 'detalle-marca-btn',
+            labelId: 'detalle-marca-label',
+            arrowId: 'detalle-marca-arrow',
+            panelId: 'detalle-marca-panel',
+            searchId: 'detalle-marca-search',
+            btnAllId: 'btn-detalle-marcas-todas',
+            btnClearId: 'btn-detalle-marcas-limpiar',
+            selCountId: 'detalle-marca-sel-count',
+            listId: 'detalle-marca-checkboxes',
+            chipsId: 'detalle-marca-chips',
+            brandSet: detalleSelectedBrands,
+            brandCounts,
+            onChange: () => { currentPage = 1; aplicarFiltrosDetalle(); }
+        });
 
         const labelMatriz = document.getElementById('matriz-marca-count');
-        if (labelMatriz) labelMatriz.textContent = `${marcasOrdenadas.length} marcas`;
+        if (labelMatriz) labelMatriz.textContent = `${allBrandsSorted.length} marcas`;
 
         const labelDetalle = document.getElementById('marca-count-label');
-        if (labelDetalle) labelDetalle.textContent = `${marcasOrdenadas.length} marcas registradas`;
+        if (labelDetalle) labelDetalle.textContent = `${allBrandsSorted.length} marcas registradas`;
     }
 
     // =========================================================================
@@ -240,9 +503,8 @@
             const val = anio * 100 + mesNum;
             if (val < startVal || val > endVal) return false;
 
-            if (matrizMarca !== 'ALL') {
-                if ((r.marca || '').toUpperCase() !== matrizMarca) return false;
-            }
+            if (!matchesBrandSet(r, matrizSelectedBrands)) return false;
+            if (!matchesTipoGarantia(r, matrizTipoGarantia)) return false;
             return true;
         });
 
@@ -271,6 +533,8 @@
             let catKey = '';
             if (matrizDesglose === 'categoria') {
                 catKey = r.categoria || 'Otras Categorías';
+            } else if (matrizDesglose === 'marca') {
+                catKey = (r.marca || 'SIN MARCA').toUpperCase();
             } else {
                 catKey = r.tipo_garantia || 'SIN ESPECIFICAR';
             }
@@ -305,6 +569,7 @@
 
             let catKey = '';
             if (matrizDesglose === 'categoria') catKey = r.categoria || 'Otras Categorías';
+            else if (matrizDesglose === 'marca') catKey = (r.marca || 'SIN MARCA').toUpperCase();
             else catKey = r.tipo_garantia || 'SIN ESPECIFICAR';
 
             mesesData[key].total++;
@@ -620,19 +885,43 @@
         }
     };
 
+    function actualizarEstadoVisualKPIs() {
+        const cardAll = document.getElementById('kpi-card-all');
+        const cardTotal = document.getElementById('kpi-card-total');
+        const cardParcial = document.getElementById('kpi-card-parcial');
+        if (cardAll) cardAll.classList.toggle('ring-2', detalleTipoGarantia === 'ALL');
+        if (cardAll) cardAll.classList.toggle('ring-blue-500/40', detalleTipoGarantia === 'ALL');
+        if (cardTotal) cardTotal.classList.toggle('ring-2', detalleTipoGarantia === 'TOTAL');
+        if (cardTotal) cardTotal.classList.toggle('ring-emerald-500/50', detalleTipoGarantia === 'TOTAL');
+        if (cardParcial) cardParcial.classList.toggle('ring-2', detalleTipoGarantia === 'PARCIAL');
+        if (cardParcial) cardParcial.classList.toggle('ring-purple-500/50', detalleTipoGarantia === 'PARCIAL');
+    }
+
+    window.toggleFiltroTipoGarantia = function(tipo) {
+        if (detalleTipoGarantia === tipo && tipo !== 'ALL') {
+            detalleTipoGarantia = 'ALL';
+        } else {
+            detalleTipoGarantia = tipo;
+        }
+        const sel = document.getElementById('filtro-tipo-garantia');
+        if (sel) sel.value = detalleTipoGarantia;
+        actualizarEstadoVisualKPIs();
+        currentPage = 1;
+        aplicarFiltrosDetalle();
+    };
+
     function aplicarFiltrosDetalle() {
-        const fMarca = document.getElementById('filtro-marca')?.value || 'ALL';
         const dMes = parseInt(document.getElementById('filtro-desde-mes')?.value || 1);
         const dAnio = parseInt(document.getElementById('filtro-desde-anio')?.value || 2026);
-        const hMes = parseInt(document.getElementById('filtro-hasta-mes')?.value || 8);
+        const hMes = parseInt(document.getElementById('filtro-hasta-mes')?.value || 12);
         const hAnio = parseInt(document.getElementById('filtro-hasta-anio')?.value || 2026);
         const query = (document.getElementById('buscador-general')?.value || '').trim().toUpperCase();
 
         const startVal = dAnio * 100 + dMes;
         const endVal = hAnio * 100 + hMes;
 
-        filteredDetalleRecords = allRecords.filter(r => {
-            if (fMarca !== 'ALL' && (r.marca || '').toUpperCase() !== fMarca) return false;
+        const baseByBrandAndDate = allRecords.filter(r => {
+            if (!matchesBrandSet(r, detalleSelectedBrands)) return false;
 
             const anio = parseInt(r.anio) || 2026;
             const mesNum = parseInt(r.mesNum) || 1;
@@ -642,6 +931,8 @@
             if (query.length > 0) {
                 const isSinOrdenQuery = (query.includes('SIN ORDEN') || query.includes('PENDIENTE') || query === 'SIN');
                 const match = (r.ot && r.ot.toUpperCase().includes(query)) ||
+                              (r.marca && r.marca.toUpperCase().includes(query)) ||
+                              (r.tipo_garantia && r.tipo_garantia.toUpperCase().includes(query)) ||
                               (r.no_caso_marca && r.no_caso_marca.toUpperCase().includes(query)) ||
                               (isSinOrdenQuery && !r.no_caso_marca) ||
                               (r.cliente && r.cliente.toUpperCase().includes(query)) ||
@@ -655,44 +946,57 @@
             return true;
         });
 
-        // Actualizar KPIs Detalle
-        actualizarKPIsDetalle(fMarca);
+        filteredDetalleRecords = baseByBrandAndDate.filter(r => matchesTipoGarantia(r, detalleTipoGarantia));
+
+        // Agrupar ordenadamente por Marca (ASC) y dentro de cada marca por Fecha (DESC)
+        filteredDetalleRecords.sort((a, b) => {
+            const mA = (a.marca || '').toUpperCase();
+            const mB = (b.marca || '').toUpperCase();
+            if (mA !== mB) return mA.localeCompare(mB);
+            return String(b.fecha || '').localeCompare(String(a.fecha || ''));
+        });
+
+        // Actualizar KPIs Detalle (sobre la base de marca/período para poder alternar fácilmente)
+        actualizarKPIsDetalle(baseByBrandAndDate);
+        actualizarEstadoVisualKPIs();
 
         // Renderizar Tabla Detalle
         renderTablaDetalle();
     }
 
-    function actualizarKPIsDetalle(marcaSeleccionada) {
-        const total = filteredDetalleRecords.length;
+    function actualizarKPIsDetalle(baseRecords) {
+        const totalBase = baseRecords.length;
         let garTotalCount = 0;
         let garParcialCount = 0;
         let conCasoCount = 0;
 
-        filteredDetalleRecords.forEach(r => {
+        baseRecords.forEach(r => {
             const tg = (r.tipo_garantia || '').toUpperCase();
             if (tg.includes('TOTAL')) {
                 garTotalCount++;
-            } else {
+            } else if (tg.includes('PARCIAL')) {
                 garParcialCount++;
             }
+        });
 
+        filteredDetalleRecords.forEach(r => {
             if (r.no_caso_marca && r.no_caso_marca.trim() !== '') {
                 conCasoCount++;
             }
         });
 
         const elTot = document.getElementById('kpi-total');
-        if (elTot) elTot.textContent = total.toLocaleString();
+        if (elTot) elTot.textContent = totalBase.toLocaleString();
 
         const elGarTot = document.getElementById('kpi-total-gar');
         const elGarTotPct = document.getElementById('kpi-total-gar-pct');
         if (elGarTot) elGarTot.textContent = garTotalCount.toLocaleString();
-        if (elGarTotPct) elGarTotPct.textContent = total > 0 ? `${((garTotalCount / total) * 100).toFixed(1)}% del total` : '0% del total';
+        if (elGarTotPct) elGarTotPct.textContent = totalBase > 0 ? `${((garTotalCount / totalBase) * 100).toFixed(1)}% · clic para filtrar` : '0% del total';
 
         const elGarParc = document.getElementById('kpi-parcial-gar');
         const elGarParcPct = document.getElementById('kpi-parcial-gar-pct');
         if (elGarParc) elGarParc.textContent = garParcialCount.toLocaleString();
-        if (elGarParcPct) elGarParcPct.textContent = total > 0 ? `${((garParcialCount / total) * 100).toFixed(1)}% del total` : '0% del total';
+        if (elGarParcPct) elGarParcPct.textContent = totalBase > 0 ? `${((garParcialCount / totalBase) * 100).toFixed(1)}% · clic para filtrar` : '0% del total';
 
         const elCaso = document.getElementById('kpi-con-caso');
         const elCasoPct = document.getElementById('kpi-con-caso-pct');
@@ -700,19 +1004,24 @@
 
         if (elCaso) elCaso.textContent = conCasoCount.toLocaleString();
         if (elCasoPct) {
-            const sinCaso = total - conCasoCount;
-            if (marcaSeleccionada === 'HISENSE') {
+            const filteredCount = filteredDetalleRecords.length;
+            const sinCaso = filteredCount - conCasoCount;
+            const singleBrand = (detalleSelectedBrands.size === 1) ? Array.from(detalleSelectedBrands)[0] : null;
+            if (singleBrand === 'HISENSE') {
                 if (elCasoTitle) elCasoTitle.textContent = 'Órdenes Portal Hisense';
-                elCasoPct.textContent = `${conCasoCount.toLocaleString()} con portal · ${sinCaso.toLocaleString()} pendientes de corregir`;
-            } else if (marcaSeleccionada === 'LG') {
+                elCasoPct.textContent = `${conCasoCount.toLocaleString()} con portal · ${sinCaso.toLocaleString()} pendientes`;
+            } else if (singleBrand === 'LG') {
                 if (elCasoTitle) elCasoTitle.textContent = 'Órdenes Portal LG (RNN)';
-                elCasoPct.textContent = `${conCasoCount.toLocaleString()} con portal · ${sinCaso.toLocaleString()} pendientes de corregir`;
-            } else if (marcaSeleccionada === 'ALL') {
+                elCasoPct.textContent = `${conCasoCount.toLocaleString()} con portal · ${sinCaso.toLocaleString()} pendientes`;
+            } else if (detalleSelectedBrands.size === 0 || detalleSelectedBrands.size === allBrandsSorted.length) {
                 if (elCasoTitle) elCasoTitle.textContent = 'Control Órdenes Marca';
-                elCasoPct.textContent = `${conCasoCount.toLocaleString()} registradas con portal (${total > 0 ? ((conCasoCount / total) * 100).toFixed(1) : 0}%)`;
-            } else {
+                elCasoPct.textContent = `${conCasoCount.toLocaleString()} con portal de ${filteredCount.toLocaleString()} visibles`;
+            } else if (singleBrand) {
                 if (elCasoTitle) elCasoTitle.textContent = 'Control OT Interna';
-                elCasoPct.textContent = `${total.toLocaleString()} órdenes con No. OT SILVA`;
+                elCasoPct.textContent = `${filteredCount.toLocaleString()} órdenes visibles de ${singleBrand}`;
+            } else {
+                if (elCasoTitle) elCasoTitle.textContent = 'Control Multi-Marca';
+                elCasoPct.textContent = `${detalleSelectedBrands.size} marcas · ${filteredCount.toLocaleString()} OTs visibles`;
             }
         }
     }
@@ -746,7 +1055,7 @@
         if (btnNext) btnNext.disabled = (currentPage >= totalPages);
 
         if (pageItems.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No se encontraron casos de garantía con los filtros seleccionados.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No se encontraron casos de garantía con los filtros seleccionados.</td></tr>`;
             return;
         }
 
@@ -755,8 +1064,8 @@
             let noCasoBadge = '';
             if (r.no_caso_marca && r.no_caso_marca.trim() !== '') {
                 noCasoBadge = `<div class="flex items-center justify-center gap-1.5">
-                    <span class="badge badge-has-case font-mono font-bold">${r.no_caso_marca}</span>
-                    <button onclick="copiarAlPortapapeles('${r.no_caso_marca}', 'No. Caso')" class="copy-btn text-slate-400 hover:text-blue-600" title="Copiar No. de Caso">
+                    <span class="badge badge-has-case font-mono font-bold">${escapeHtml(r.no_caso_marca)}</span>
+                    <button onclick="copiarAlPortapapeles('${escapeHtml(r.no_caso_marca)}', 'No. Caso')" class="copy-btn text-slate-400 hover:text-blue-600" title="Copiar No. de Caso">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                     </button>
                 </div>`;
@@ -770,6 +1079,16 @@
                 }
             }
 
+            const tgU = (r.tipo_garantia || '').toUpperCase();
+            let tipoBadge = '';
+            if (tgU.includes('TOTAL')) {
+                tipoBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">${escapeHtml(r.tipo_garantia)}</span>`;
+            } else if (tgU.includes('PARCIAL')) {
+                tipoBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 whitespace-nowrap">${escapeHtml(r.tipo_garantia)}</span>`;
+            } else {
+                tipoBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${escapeHtml(r.tipo_garantia || '--')}</span>`;
+            }
+
             const diagTag = (r.dias_diagnostico !== null && r.dias_diagnostico !== undefined && !isNaN(r.dias_diagnostico)) ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold">${r.dias_diagnostico} d</span>` : '<span class="text-slate-400">-</span>';
             const cierreTag = (r.dias_cierre !== null && r.dias_cierre !== undefined && !isNaN(r.dias_cierre)) ? `<span class="text-purple-600 dark:text-purple-400 font-bold">${r.dias_cierre} d</span>` : '<span class="text-slate-400">-</span>';
 
@@ -779,19 +1098,21 @@
             html += `<tr class="table-row-item text-xs">
                 <td class="text-center">
                     <div class="flex items-center justify-center gap-1.5">
-                        ${r.link ? `<a href="${r.link}" target="_blank" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">${r.ot}<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>` : `<span class="font-bold text-slate-800 dark:text-slate-200">${r.ot}</span>`}
-                        <button onclick="copiarAlPortapapeles('${r.ot}', 'No. OT')" class="copy-btn text-slate-400 hover:text-blue-600" title="Copiar No. OT">
+                        ${r.link ? `<a href="${r.link}" target="_blank" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">${escapeHtml(r.ot)}<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>` : `<span class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(r.ot)}</span>`}
+                        <button onclick="copiarAlPortapapeles('${escapeHtml(r.ot)}', 'No. OT')" class="copy-btn text-slate-400 hover:text-blue-600" title="Copiar No. OT">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                         </button>
                     </div>
                 </td>
+                <td class="text-center"><span class="px-2 py-0.5 rounded font-bold text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 whitespace-nowrap">${escapeHtml(r.marca || '--')}</span></td>
                 <td class="text-center">${noCasoBadge}</td>
                 <td class="text-center text-slate-700 dark:text-slate-300 whitespace-nowrap font-medium font-mono">${fechaNica}</td>
-                <td class="text-left font-medium text-slate-900 dark:text-slate-100 whitespace-normal break-words leading-relaxed">${r.cliente || '--'}</td>
-                <td class="text-left text-slate-700 dark:text-slate-300 whitespace-normal break-words leading-relaxed">${r.descripcion || '--'}</td>
-                <td class="text-center font-bold text-slate-900 dark:text-white font-mono text-xs">${r.modelo || '--'}</td>
-                <td class="text-center">${r.serie ? `<span class="serie-chip">${r.serie}</span>` : '<span class="text-slate-400 text-xs italic">S/N</span>'}</td>
-                <td class="text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${r.categoria || 'General'}</span></td>
+                <td class="text-left font-medium text-slate-900 dark:text-slate-100 whitespace-normal break-words leading-relaxed">${escapeHtml(r.cliente || '--')}</td>
+                <td class="text-left text-slate-700 dark:text-slate-300 whitespace-normal break-words leading-relaxed">${escapeHtml(r.descripcion || '--')}</td>
+                <td class="text-center font-bold text-slate-900 dark:text-white font-mono text-xs">${escapeHtml(r.modelo || '--')}</td>
+                <td class="text-center">${r.serie ? `<span class="serie-chip">${escapeHtml(r.serie)}</span>` : '<span class="text-slate-400 text-xs italic">S/N</span>'}</td>
+                <td class="text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${escapeHtml(r.categoria || 'General')}</span></td>
+                <td class="text-center">${tipoBadge}</td>
                 <td class="text-center">${diagTag}</td>
                 <td class="text-center">${cierreTag}</td>
             </tr>`;
@@ -924,10 +1245,22 @@
             const mesNum = parseInt(r.mesNum) || 1;
             const val = anio * 100 + mesNum;
             if (val < startVal || val > endVal) return false;
-            if (matrizMarca !== 'ALL') {
-                if ((r.marca || '').toUpperCase() !== matrizMarca) return false;
-            }
+            if (!matchesBrandSet(r, matrizSelectedBrands)) return false;
+            if (!matchesTipoGarantia(r, matrizTipoGarantia)) return false;
             return true;
+        });
+
+        if (records.length === 0) {
+            alert('No hay casos para exportar con los filtros seleccionados.');
+            return;
+        }
+
+        // Agrupar ordenadamente por Marca y luego Fecha descendente para la hoja de detalle
+        records.sort((a, b) => {
+            const mA = (a.marca || '').toUpperCase();
+            const mB = (b.marca || '').toUpperCase();
+            if (mA !== mB) return mA.localeCompare(mB);
+            return String(b.fecha || '').localeCompare(String(a.fecha || ''));
         });
 
         // 1. Datos para Hoja 1: Resumen Gerencial
@@ -949,6 +1282,7 @@
         records.forEach(r => {
             let catKey = '';
             if (matrizDesglose === 'categoria') catKey = r.categoria || 'Otras Categorías';
+            else if (matrizDesglose === 'marca') catKey = (r.marca || 'SIN MARCA').toUpperCase();
             else catKey = r.tipo_garantia || 'SIN ESPECIFICAR';
             catCountsGlobal[catKey] = (catCountsGlobal[catKey] || 0) + 1;
         });
@@ -971,6 +1305,7 @@
 
             let catKey = '';
             if (matrizDesglose === 'categoria') catKey = r.categoria || 'Otras Categorías';
+            else if (matrizDesglose === 'marca') catKey = (r.marca || 'SIN MARCA').toUpperCase();
             else catKey = r.tipo_garantia || 'SIN ESPECIFICAR';
 
             mesesData[key].total++;
@@ -990,7 +1325,7 @@
         const rowsHoja1 = [
             ["SILVA INTERNACIONAL S.A."],
             ["INFORME GERENCIAL DE CASOS DE GARANTÍA Y TIEMPOS DE RESPUESTA"],
-            [`Período: ${MESES_NOMBRES[matrizDesdeMes]} ${matrizDesdeAnio} a ${MESES_NOMBRES[matrizHastaMes]} ${matrizHastaAnio}   |   Filtro Marca: ${matrizMarca === 'ALL' ? 'Todas las Marcas (Consolidado)' : matrizMarca}   |   Total Casos: ${records.length.toLocaleString()}   |   Formato Oficial Nicaragua`],
+            [`Período: ${MESES_NOMBRES[matrizDesdeMes]} ${matrizDesdeAnio} a ${MESES_NOMBRES[matrizHastaMes]} ${matrizHastaAnio}   |   Marcas: ${formatBrandMetaLabel(matrizSelectedBrands)}   |   Tipo: ${getTipoGarantiaLabel(matrizTipoGarantia)}   |   Total Casos: ${records.length.toLocaleString()}`],
             [] // Espaciado
         ];
 
@@ -1134,7 +1469,7 @@
         const rowsHoja2 = [
             ["SILVA INTERNACIONAL S.A."],
             ["AUDITORÍA DETALLADA DE CASOS DE GARANTÍA POR MARCA"],
-            [`Período: ${MESES_NOMBRES[matrizDesdeMes]} ${matrizDesdeAnio} a ${MESES_NOMBRES[matrizHastaMes]} ${matrizHastaAnio}   |   Marca: ${matrizMarca === 'ALL' ? 'Todas las Marcas' : matrizMarca}   |   Total Casos: ${records.length.toLocaleString()}   |   Formato Fecha: DD/MM/AAAA`],
+            [`Período: ${MESES_NOMBRES[matrizDesdeMes]} ${matrizDesdeAnio} a ${MESES_NOMBRES[matrizHastaMes]} ${matrizHastaAnio}   |   Marcas: ${formatBrandMetaLabel(matrizSelectedBrands)}   |   Tipo: ${getTipoGarantiaLabel(matrizTipoGarantia)}   |   Total Casos: ${records.length.toLocaleString()}   |   DD/MM/AAAA`],
             [] // Espaciado
         ];
 
@@ -1255,8 +1590,9 @@
         XLSX.utils.book_append_sheet(wb, ws1, "Resumen Gerencial");
         XLSX.utils.book_append_sheet(wb, ws2, "Detalle de Casos");
 
-        const marcaName = matrizMarca === 'ALL' ? 'TodasLasMarcas' : matrizMarca.replace(/\s+/g, '_');
-        const filename = `SILVA_Reporte_Gerencial_${marcaName}_${matrizDesdeAnio}_${matrizHastaAnio}.xlsx`;
+        const marcaName = buildBrandFilenameToken(matrizSelectedBrands);
+        const tipoToken = matrizTipoGarantia !== 'ALL' ? `_Garantia_${matrizTipoGarantia}` : '';
+        const filename = `SILVA_Reporte_Gerencial_${marcaName}${tipoToken}_${matrizDesdeAnio}_${matrizHastaAnio}.xlsx`;
         XLSX.writeFile(wb, filename);
     };
 
@@ -1269,16 +1605,23 @@
             return;
         }
 
-        const fMarca = document.getElementById('filtro-marca')?.value || 'ALL';
+        if (filteredDetalleRecords.length === 0) {
+            alert('No hay casos para exportar con los filtros seleccionados.');
+            return;
+        }
+
         const dMes = parseInt(document.getElementById('filtro-desde-mes')?.value || 1);
         const dAnio = parseInt(document.getElementById('filtro-desde-anio')?.value || 2026);
-        const hMes = parseInt(document.getElementById('filtro-hasta-mes')?.value || 8);
+        const hMes = parseInt(document.getElementById('filtro-hasta-mes')?.value || 12);
         const hAnio = parseInt(document.getElementById('filtro-hasta-anio')?.value || 2026);
+
+        const marcasMeta = formatBrandMetaLabel(detalleSelectedBrands);
+        const tipoMeta = getTipoGarantiaLabel(detalleTipoGarantia);
 
         const rows = [
             ["SILVA INTERNACIONAL S.A."],
             ["AUDITORÍA DETALLADA DE CASOS DE GARANTÍA POR MARCA"],
-            [`Período: ${MESES_NOMBRES[dMes]} ${dAnio} a ${MESES_NOMBRES[hMes]} ${hAnio}   |   Marca: ${fMarca === 'ALL' ? 'Todas las Marcas' : fMarca}   |   Total Casos: ${filteredDetalleRecords.length.toLocaleString()}   |   Formato Fecha: DD/MM/AAAA`],
+            [`Período: ${MESES_NOMBRES[dMes]} ${dAnio} a ${MESES_NOMBRES[hMes]} ${hAnio}   |   Marcas: ${marcasMeta}   |   Tipo: ${tipoMeta}   |   Total Casos: ${filteredDetalleRecords.length.toLocaleString()}   |   DD/MM/AAAA`],
             [] // Espaciado
         ];
 
@@ -1394,11 +1737,111 @@
             console.warn("Estilos de exportación omitidos:", e);
         }
 
+        // Hoja 2: Resumen agrupado por marca seleccionada
+        const brandStatsMap = {};
+        filteredDetalleRecords.forEach(r => {
+            const m = (r.marca || 'SIN MARCA').toUpperCase();
+            if (!brandStatsMap[m]) {
+                brandStatsMap[m] = { total: 0, garTotal: 0, garParcial: 0, otras: 0, conPortal: 0, diagDias: [], cierreDias: [] };
+            }
+            const st = brandStatsMap[m];
+            st.total++;
+            const tg = (r.tipo_garantia || '').toUpperCase();
+            if (tg.includes('TOTAL')) st.garTotal++;
+            else if (tg.includes('PARCIAL')) st.garParcial++;
+            else st.otras++;
+            if (r.no_caso_marca && r.no_caso_marca.trim() !== '') st.conPortal++;
+            if (r.dias_diagnostico !== null && r.dias_diagnostico !== undefined && !isNaN(r.dias_diagnostico)) st.diagDias.push(parseFloat(r.dias_diagnostico));
+            if (r.dias_cierre !== null && r.dias_cierre !== undefined && !isNaN(r.dias_cierre)) st.cierreDias.push(parseFloat(r.dias_cierre));
+        });
+
+        const resumenRows = [
+            ["SILVA INTERNACIONAL S.A."],
+            ["RESUMEN DE GARANTÍAS AGRUPADO POR MARCA"],
+            [`Período: ${MESES_NOMBRES[dMes]} ${dAnio} a ${MESES_NOMBRES[hMes]} ${hAnio}   |   Marcas: ${marcasMeta}   |   Tipo: ${tipoMeta}`],
+            [],
+            ["Marca", "Total Casos", "Garantía Total", "Garantía Parcial", "Otros Estados", "Con Orden Portal", "Diag. Prom (Días)", "Cierre Prom (Días)"]
+        ];
+
+        let tAll = 0, tGT = 0, tGP = 0, tOt = 0, tCP = 0;
+        const tDiag = [], tCierre = [];
+        Object.keys(brandStatsMap).sort().forEach(m => {
+            const st = brandStatsMap[m];
+            const avgD = st.diagDias.length > 0 ? parseFloat((st.diagDias.reduce((a, b) => a + b, 0) / st.diagDias.length).toFixed(1)) : "-";
+            const avgC = st.cierreDias.length > 0 ? parseFloat((st.cierreDias.reduce((a, b) => a + b, 0) / st.cierreDias.length).toFixed(1)) : "-";
+            resumenRows.push([m, st.total, st.garTotal, st.garParcial, st.otras, st.conPortal, avgD, avgC]);
+            tAll += st.total; tGT += st.garTotal; tGP += st.garParcial; tOt += st.otras; tCP += st.conPortal;
+            tDiag.push(...st.diagDias); tCierre.push(...st.cierreDias);
+        });
+        resumenRows.push([
+            "TOTAL GENERAL",
+            tAll, tGT, tGP, tOt, tCP,
+            tDiag.length > 0 ? parseFloat((tDiag.reduce((a, b) => a + b, 0) / tDiag.length).toFixed(1)) : "-",
+            tCierre.length > 0 ? parseFloat((tCierre.reduce((a, b) => a + b, 0) / tCierre.length).toFixed(1)) : "-"
+        ]);
+
+        const wsResumen = XLSX.utils.aoa_to_sheet(resumenRows);
+        try {
+            applyBannerStyles(wsResumen, 8, "SILVA INTERNACIONAL S.A.", "RESUMEN DE GARANTÍAS AGRUPADO POR MARCA", resumenRows[2][0]);
+            for (let c = 0; c < 8; c++) {
+                const ref = XLSX.utils.encode_cell({ r: 4, c });
+                if (wsResumen[ref]) {
+                    wsResumen[ref].s = {
+                        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+                        fill: { fgColor: { rgb: "0F2942" } },
+                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                        border: EXCEL_STYLES.borderThin
+                    };
+                }
+            }
+            const rHeights = [{ hpt: 26 }, { hpt: 20 }, { hpt: 18 }, { hpt: 8 }, { hpt: 26 }];
+            for (let r = 5; r < resumenRows.length - 1; r++) {
+                rHeights.push({ hpt: 20 });
+                const bg = (r % 2 === 1) ? "F8FAFC" : "FFFFFF";
+                for (let c = 0; c < 8; c++) {
+                    const ref = XLSX.utils.encode_cell({ r, c });
+                    if (wsResumen[ref]) {
+                        wsResumen[ref].s = {
+                            font: { name: "Calibri", sz: 10, bold: (c === 0 || c === 1 || c === 2), color: { rgb: c === 2 ? "047857" : (c === 1 ? "1D4ED8" : "0F172A") } },
+                            fill: { fgColor: { rgb: bg } },
+                            alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+                            border: EXCEL_STYLES.borderData
+                        };
+                        if (typeof wsResumen[ref].v === 'number') {
+                            wsResumen[ref].z = (c >= 6) ? "0.0" : "#,##0";
+                        }
+                    }
+                }
+            }
+            const lastR = resumenRows.length - 1;
+            rHeights.push({ hpt: 24 });
+            for (let c = 0; c < 8; c++) {
+                const ref = XLSX.utils.encode_cell({ r: lastR, c });
+                if (wsResumen[ref]) {
+                    wsResumen[ref].s = {
+                        font: { name: "Calibri", sz: 10.5, bold: true, color: { rgb: c === 2 ? "065F46" : "0F172A" } },
+                        fill: { fgColor: { rgb: "E2E8F0" } },
+                        alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+                        border: EXCEL_STYLES.borderTotal
+                    };
+                    if (typeof wsResumen[ref].v === 'number') {
+                        wsResumen[ref].z = (c >= 6) ? "0.0" : "#,##0";
+                    }
+                }
+            }
+            wsResumen['!rows'] = rHeights;
+            wsResumen['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+        } catch (e) {
+            console.warn("Estilos de Resumen_Por_Marca omitidos:", e);
+        }
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Auditoria_Garantias");
+        XLSX.utils.book_append_sheet(wb, wsResumen, "Resumen_Por_Marca");
 
-        const marcaName = fMarca === 'ALL' ? 'TodasLasMarcas' : fMarca.replace(/\s+/g, '_');
-        const filename = `SILVA_Auditoria_Garantias_${marcaName}.xlsx`;
+        const marcaName = buildBrandFilenameToken(detalleSelectedBrands);
+        const tipoToken = detalleTipoGarantia !== 'ALL' ? `_Garantia_${detalleTipoGarantia}` : '';
+        const filename = `SILVA_Auditoria${tipoToken}_${marcaName}.xlsx`;
         XLSX.writeFile(wb, filename);
     };
 

@@ -369,158 +369,72 @@
             <div class="executive-card p-6 space-y-5">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                     <!-- Desglose por -->
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-3">
                         <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-                            Desglosar Columnas Por
+                            Desglosar Por
                         </label>
-                        <select id="matriz-desglose" class="custom-input w-full rounded-xl px-4 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
-                            <option value="categoria" selected>Categoría / Familia de Producto (A/C, Línea Blanca, Herramientas...)</option>
-                            <option value="tipo_garantia">Tipo de Garantía (Garantía Total, Parcial, Trabajando Correctamente...)</option>
+                        <select id="matriz-desglose" class="custom-input w-full rounded-xl px-3.5 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
+                            <option value="categoria" selected>Categoría / Familia de Producto</option>
+                            <option value="marca">Marca (Comparativo Seleccionadas)</option>
+                            <option value="tipo_garantia">Tipo de Garantía (Total, Parcial...)</option>
                         </select>
                     </div>
 
-                    <!-- Filtro de Marca (Matriz) -->
-                    <div class="md:col-span-3">
+                    <!-- Selector Multi-Marca (Matriz) -->
+                    <div class="md:col-span-3 relative" id="matriz-marca-dropdown-wrap">
                         <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center justify-between">
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-                                Filtrar por Marca
+                                Filtrar Marca(s)
                             </span>
-                            <span id="matriz-marca-count" class="text-[11px] text-purple-600 dark:text-purple-400 font-bold">117 marcas</span>
+                            <span id="matriz-marca-count" class="text-[11px] text-purple-600 dark:text-purple-400 font-bold">--</span>
                         </label>
-                        <select id="matriz-filtro-marca" class="custom-input w-full rounded-xl px-4 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
-<option value="ALL" selected>Todas las Marcas (General - 117 marcas)</option>
-                            <option value="ACE">ACE</option>
-                            <option value="AGD">AGD</option>
-                            <option value="AMV">AMV</option>
-                            <option value="AQUAPRO">AQUAPRO</option>
-                            <option value="ASTRA">ASTRA</option>
-                            <option value="AVTECK">AVTECK</option>
-                            <option value="B+D">B+D</option>
-                            <option value="BERMETAL">BERMETAL</option>
-                            <option value="BEST VALUE">BEST VALUE</option>
-                            <option value="BLACK&DECKER">BLACK&DECKER</option>
-                            <option value="BRIGGS & STRATTON">BRIGGS & STRATTON</option>
-                            <option value="BROAN">BROAN</option>
-                            <option value="BTICINO">BTICINO</option>
-                            <option value="CDM">CDM</option>
-                            <option value="CHAR BROIL">CHAR BROIL</option>
-                            <option value="CLIP XTREME">CLIP XTREME</option>
-                            <option value="COOLZONE">COOLZONE</option>
-                            <option value="DELTA">DELTA</option>
-                            <option value="DEWALT">DEWALT</option>
-                            <option value="DUCATI">DUCATI</option>
-                            <option value="DURABAND">DURABAND</option>
-                            <option value="EAGLE">EAGLE</option>
-                            <option value="EATON">EATON</option>
-                            <option value="ECO SMART">ECO SMART</option>
-                            <option value="FAME">FAME</option>
-                            <option value="FANAL">FANAL</option>
-                            <option value="FORZA">FORZA</option>
-                            <option value="FOSET">FOSET</option>
-                            <option value="FRIGIDAIRE">FRIGIDAIRE</option>
-                            <option value="G-PLUS">G-PLUS</option>
-                            <option value="GENEBRE">GENEBRE</option>
-                            <option value="GENERAC">GENERAC</option>
-                            <option value="GENERAL ELECTRIC">GENERAL ELECTRIC</option>
-                            <option value="GENERL ELECTRIC">GENERL ELECTRIC</option>
-                            <option value="GEO">GEO</option>
-                            <option value="GOOD YEAR">GOOD YEAR</option>
-                            <option value="GOODYEAR">GOODYEAR</option>
-                            <option value="HAMILTON BEACH">HAMILTON BEACH</option>
-                            <option value="HERMEX">HERMEX</option>
-                            <option value="HISENSE">HISENSE</option>
-                            <option value="HONEYWELL">HONEYWELL</option>
-                            <option value="HUNTER">HUNTER</option>
-                            <option value="HYUNDAI">HYUNDAI</option>
-                            <option value="IKELITE">IKELITE</option>
-                            <option value="ILUKON">ILUKON</option>
-                            <option value="INFRA">INFRA</option>
-                            <option value="ING-CO">ING-CO</option>
-                            <option value="INTEX">INTEX</option>
-                            <option value="KARCHER">KARCHER</option>
-                            <option value="KLEIN">KLEIN</option>
-                            <option value="KOREI THOR">KOREI THOR</option>
-                            <option value="KWIKSET">KWIKSET</option>
-                            <option value="LASKO">LASKO</option>
-                            <option value="LEDVANCE">LEDVANCE</option>
-                            <option value="LEVITON">LEVITON</option>
-                            <option value="LG">LG</option>
-                            <option value="LINCOLN">LINCOLN</option>
-                            <option value="LORENZETTI">LORENZETTI</option>
-                            <option value="MAGIC BULLET">MAGIC BULLET</option>
-                            <option value="MASTERTECH">MASTERTECH</option>
-                            <option value="MILWAUKEE">MILWAUKEE</option>
-                            <option value="MURRAY">MURRAY</option>
-                            <option value="NEXXT">NEXXT</option>
-                            <option value="NIMBUS">NIMBUS</option>
-                            <option value="NIPPON AMERICA">NIPPON AMERICA</option>
-                            <option value="NUTRI BULLET">NUTRI BULLET</option>
-                            <option value="OLEOMAC">OLEOMAC</option>
-                            <option value="OSTER">OSTER</option>
-                            <option value="PANASONIC">PANASONIC</option>
-                            <option value="PFISTER">PFISTER</option>
-                            <option value="PHILLIPS">PHILLIPS</option>
-                            <option value="PORTER CABLE">PORTER CABLE</option>
-                            <option value="PORWERXL">PORWERXL</option>
-                            <option value="POULAN PRO">POULAN PRO</option>
-                            <option value="POWER XL">POWER XL</option>
-                            <option value="POWERMATE">POWERMATE</option>
-                            <option value="PRETUL">PRETUL</option>
-                            <option value="PRIMUS">PRIMUS</option>
-                            <option value="RCA">RCA</option>
-                            <option value="RELIANCE">RELIANCE</option>
-                            <option value="REMINGTON">REMINGTON</option>
-                            <option value="RHEEM">RHEEM</option>
-                            <option value="ROTOPLAS">ROTOPLAS</option>
-                            <option value="ROYAL">ROYAL</option>
-                            <option value="RUBI">RUBI</option>
-                            <option value="SAMSUNG">SAMSUNG</option>
-                            <option value="SCHNEIDER">SCHNEIDER</option>
-                            <option value="SCHUMACHER">SCHUMACHER</option>
-                            <option value="SENTRY">SENTRY</option>
-                            <option value="SHOP-VAC">SHOP-VAC</option>
-                            <option value="SILKA">SILKA</option>
-                            <option value="SQD">SQD</option>
-                            <option value="STA-RITE">STA-RITE</option>
-                            <option value="STANLEY">STANLEY</option>
-                            <option value="STAR TRAC">STAR TRAC</option>
-                            <option value="STIHL">STIHL</option>
-                            <option value="SYLVANIA">SYLVANIA</option>
-                            <option value="T-LOCKS">T-LOCKS</option>
-                            <option value="TECNOFLUID">TECNOFLUID</option>
-                            <option value="TECNOLITE">TECNOLITE</option>
-                            <option value="THERMO MASTER">THERMO MASTER</option>
-                            <option value="THERMO SOLUTION">THERMO SOLUTION</option>
-                            <option value="THERMO-PLUS">THERMO-PLUS</option>
-                            <option value="TITAN PLUS">TITAN PLUS</option>
-                            <option value="TOLEDO">TOLEDO</option>
-                            <option value="TORNADO">TORNADO</option>
-                            <option value="TORO">TORO</option>
-                            <option value="TROY BILT">TROY BILT</option>
-                            <option value="TRUPER">TRUPER</option>
-                            <option value="VIVO">VIVO</option>
-                            <option value="VOLTECK">VOLTECK</option>
-                            <option value="VORNADO">VORNADO</option>
-                            <option value="WEBER">WEBER</option>
-                            <option value="WESTINGHOUSE">WESTINGHOUSE</option>
-                            <option value="WESTOMATIC">WESTOMATIC</option>
-                            <option value="YALE">YALE</option>
-                            <option value="YARD MACHINE">YARD MACHINE</option>
+                        <button type="button" id="matriz-marca-btn" class="custom-input w-full rounded-xl px-3.5 py-2.5 font-bold text-sm shadow-sm cursor-pointer flex items-center justify-between gap-2 text-left">
+                            <span id="matriz-marca-label" class="truncate">Todas las Marcas</span>
+                            <svg id="matriz-marca-arrow" class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="matriz-marca-panel" class="hidden absolute left-0 right-0 mt-1.5 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-3 space-y-2 min-w-[260px]">
+                            <input type="text" id="matriz-marca-search" placeholder="Buscar marca..." class="custom-input w-full rounded-lg px-3 py-1.5 text-xs">
+                            <div class="flex items-center justify-between text-[11px] border-b border-slate-200 dark:border-slate-700 pb-2">
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btn-matriz-marcas-todas" class="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Todas</button>
+                                    <span class="text-slate-300 dark:text-slate-600">|</span>
+                                    <button type="button" id="btn-matriz-marcas-limpiar" class="font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Limpiar</button>
+                                </div>
+                                <span id="matriz-marca-sel-count" class="text-slate-500 dark:text-slate-400 font-semibold">Todas</span>
+                            </div>
+                            <div id="matriz-marca-checkboxes" class="max-h-56 overflow-y-auto space-y-1 pr-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Filtro Tipo de Garantía (Matriz) -->
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Tipo de Garantía
+                        </label>
+                        <select id="matriz-filtro-tipo" class="custom-input w-full rounded-xl px-3.5 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
+                            <option value="ALL" selected>Todas las Garantías</option>
+                            <option value="TOTAL">Solo Garantía Total</option>
+                            <option value="PARCIAL">Solo Garantía Parcial</option>
+                            <option value="OTRAS">Otros Estados (Trab. Correct., Activo...)</option>
                         </select>
                     </div>
 
                     <!-- Botón Exportar Matriz a Excel -->
-                    <div class="md:col-span-4 flex md:justify-end">
-                        <button type="button" onclick="exportarMatrizExcel()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white px-6 py-2.5 rounded-xl transition-all duration-200 font-bold text-xs flex items-center gap-2.5 shadow-md shadow-emerald-700/25 cursor-pointer border border-emerald-500/20 group w-full md:w-auto justify-center">
+                    <div class="md:col-span-3 flex md:justify-end">
+                        <button type="button" onclick="exportarMatrizExcel()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white px-5 py-2.5 rounded-xl transition-all duration-200 font-bold text-xs flex items-center gap-2 shadow-md shadow-emerald-700/25 cursor-pointer border border-emerald-500/20 group w-full justify-center">
                             <svg class="w-4 h-4 text-emerald-100 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
-                            <span>Descargar Informe Gerencial (.xlsx)</span>
+                            <span>Descargar Informe (.xlsx)</span>
                         </button>
                     </div>
                 </div>
+
+                <!-- Chips de marcas seleccionadas (Matriz) -->
+                <div id="matriz-marca-chips" class="hidden flex flex-wrap items-center gap-1.5 pt-1"></div>
 
                 <!-- Fila de Período y Botones Rápidos -->
                 <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
@@ -728,144 +642,54 @@
         <div id="view-auditoria-detallada" class="hidden space-y-6">
             <!-- Filtros y Controles -->
             <div class="executive-card p-6 space-y-5">
-                <!-- Fila 1: Marca y Buscador (Sin Unidad de Negocio) -->
+                <!-- Fila 1: Multi-Marca, Tipo Garantía y Buscador -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-4 relative" id="detalle-marca-dropdown-wrap">
                         <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center justify-between">
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-                                Marca a Auditar
+                                Marca(s) a Auditar
                             </span>
                             <span id="marca-count-label" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">--</span>
                         </label>
-                        <select id="filtro-marca" class="custom-input w-full rounded-xl px-4 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
-<option value="ALL">Todas las Marcas (117 disponibles)</option>
-                            <option value="ACE">ACE</option>
-                            <option value="AGD">AGD</option>
-                            <option value="AMV">AMV</option>
-                            <option value="AQUAPRO">AQUAPRO</option>
-                            <option value="ASTRA">ASTRA</option>
-                            <option value="AVTECK">AVTECK</option>
-                            <option value="B+D">B+D</option>
-                            <option value="BERMETAL">BERMETAL</option>
-                            <option value="BEST VALUE">BEST VALUE</option>
-                            <option value="BLACK&DECKER">BLACK&DECKER</option>
-                            <option value="BRIGGS & STRATTON">BRIGGS & STRATTON</option>
-                            <option value="BROAN">BROAN</option>
-                            <option value="BTICINO">BTICINO</option>
-                            <option value="CDM">CDM</option>
-                            <option value="CHAR BROIL">CHAR BROIL</option>
-                            <option value="CLIP XTREME">CLIP XTREME</option>
-                            <option value="COOLZONE">COOLZONE</option>
-                            <option value="DELTA">DELTA</option>
-                            <option value="DEWALT">DEWALT</option>
-                            <option value="DUCATI">DUCATI</option>
-                            <option value="DURABAND">DURABAND</option>
-                            <option value="EAGLE">EAGLE</option>
-                            <option value="EATON">EATON</option>
-                            <option value="ECO SMART">ECO SMART</option>
-                            <option value="FAME">FAME</option>
-                            <option value="FANAL">FANAL</option>
-                            <option value="FORZA">FORZA</option>
-                            <option value="FOSET">FOSET</option>
-                            <option value="FRIGIDAIRE">FRIGIDAIRE</option>
-                            <option value="G-PLUS">G-PLUS</option>
-                            <option value="GENEBRE">GENEBRE</option>
-                            <option value="GENERAC">GENERAC</option>
-                            <option value="GENERAL ELECTRIC">GENERAL ELECTRIC</option>
-                            <option value="GENERL ELECTRIC">GENERL ELECTRIC</option>
-                            <option value="GEO">GEO</option>
-                            <option value="GOOD YEAR">GOOD YEAR</option>
-                            <option value="GOODYEAR">GOODYEAR</option>
-                            <option value="HAMILTON BEACH">HAMILTON BEACH</option>
-                            <option value="HERMEX">HERMEX</option>
-                            <option value="HISENSE" selected>HISENSE</option>
-                            <option value="HONEYWELL">HONEYWELL</option>
-                            <option value="HUNTER">HUNTER</option>
-                            <option value="HYUNDAI">HYUNDAI</option>
-                            <option value="IKELITE">IKELITE</option>
-                            <option value="ILUKON">ILUKON</option>
-                            <option value="INFRA">INFRA</option>
-                            <option value="ING-CO">ING-CO</option>
-                            <option value="INTEX">INTEX</option>
-                            <option value="KARCHER">KARCHER</option>
-                            <option value="KLEIN">KLEIN</option>
-                            <option value="KOREI THOR">KOREI THOR</option>
-                            <option value="KWIKSET">KWIKSET</option>
-                            <option value="LASKO">LASKO</option>
-                            <option value="LEDVANCE">LEDVANCE</option>
-                            <option value="LEVITON">LEVITON</option>
-                            <option value="LG">LG</option>
-                            <option value="LINCOLN">LINCOLN</option>
-                            <option value="LORENZETTI">LORENZETTI</option>
-                            <option value="MAGIC BULLET">MAGIC BULLET</option>
-                            <option value="MASTERTECH">MASTERTECH</option>
-                            <option value="MILWAUKEE">MILWAUKEE</option>
-                            <option value="MURRAY">MURRAY</option>
-                            <option value="NEXXT">NEXXT</option>
-                            <option value="NIMBUS">NIMBUS</option>
-                            <option value="NIPPON AMERICA">NIPPON AMERICA</option>
-                            <option value="NUTRI BULLET">NUTRI BULLET</option>
-                            <option value="OLEOMAC">OLEOMAC</option>
-                            <option value="OSTER">OSTER</option>
-                            <option value="PANASONIC">PANASONIC</option>
-                            <option value="PFISTER">PFISTER</option>
-                            <option value="PHILLIPS">PHILLIPS</option>
-                            <option value="PORTER CABLE">PORTER CABLE</option>
-                            <option value="PORWERXL">PORWERXL</option>
-                            <option value="POULAN PRO">POULAN PRO</option>
-                            <option value="POWER XL">POWER XL</option>
-                            <option value="POWERMATE">POWERMATE</option>
-                            <option value="PRETUL">PRETUL</option>
-                            <option value="PRIMUS">PRIMUS</option>
-                            <option value="RCA">RCA</option>
-                            <option value="RELIANCE">RELIANCE</option>
-                            <option value="REMINGTON">REMINGTON</option>
-                            <option value="RHEEM">RHEEM</option>
-                            <option value="ROTOPLAS">ROTOPLAS</option>
-                            <option value="ROYAL">ROYAL</option>
-                            <option value="RUBI">RUBI</option>
-                            <option value="SAMSUNG">SAMSUNG</option>
-                            <option value="SCHNEIDER">SCHNEIDER</option>
-                            <option value="SCHUMACHER">SCHUMACHER</option>
-                            <option value="SENTRY">SENTRY</option>
-                            <option value="SHOP-VAC">SHOP-VAC</option>
-                            <option value="SILKA">SILKA</option>
-                            <option value="SQD">SQD</option>
-                            <option value="STA-RITE">STA-RITE</option>
-                            <option value="STANLEY">STANLEY</option>
-                            <option value="STAR TRAC">STAR TRAC</option>
-                            <option value="STIHL">STIHL</option>
-                            <option value="SYLVANIA">SYLVANIA</option>
-                            <option value="T-LOCKS">T-LOCKS</option>
-                            <option value="TECNOFLUID">TECNOFLUID</option>
-                            <option value="TECNOLITE">TECNOLITE</option>
-                            <option value="THERMO MASTER">THERMO MASTER</option>
-                            <option value="THERMO SOLUTION">THERMO SOLUTION</option>
-                            <option value="THERMO-PLUS">THERMO-PLUS</option>
-                            <option value="TITAN PLUS">TITAN PLUS</option>
-                            <option value="TOLEDO">TOLEDO</option>
-                            <option value="TORNADO">TORNADO</option>
-                            <option value="TORO">TORO</option>
-                            <option value="TROY BILT">TROY BILT</option>
-                            <option value="TRUPER">TRUPER</option>
-                            <option value="VIVO">VIVO</option>
-                            <option value="VOLTECK">VOLTECK</option>
-                            <option value="VORNADO">VORNADO</option>
-                            <option value="WEBER">WEBER</option>
-                            <option value="WESTINGHOUSE">WESTINGHOUSE</option>
-                            <option value="WESTOMATIC">WESTOMATIC</option>
-                            <option value="YALE">YALE</option>
-                            <option value="YARD MACHINE">YARD MACHINE</option>
+                        <button type="button" id="detalle-marca-btn" class="custom-input w-full rounded-xl px-4 py-2.5 font-bold text-sm shadow-sm cursor-pointer flex items-center justify-between gap-2 text-left">
+                            <span id="detalle-marca-label" class="truncate">HISENSE</span>
+                            <svg id="detalle-marca-arrow" class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="detalle-marca-panel" class="hidden absolute left-0 right-0 mt-1.5 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-3 space-y-2 min-w-[270px]">
+                            <input type="text" id="detalle-marca-search" placeholder="Buscar marca..." class="custom-input w-full rounded-lg px-3 py-1.5 text-xs">
+                            <div class="flex items-center justify-between text-[11px] border-b border-slate-200 dark:border-slate-700 pb-2">
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="btn-detalle-marcas-todas" class="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Todas</button>
+                                    <span class="text-slate-300 dark:text-slate-600">|</span>
+                                    <button type="button" id="btn-detalle-marcas-limpiar" class="font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Limpiar</button>
+                                </div>
+                                <span id="detalle-marca-sel-count" class="text-slate-500 dark:text-slate-400 font-semibold">1 sel.</span>
+                            </div>
+                            <div id="detalle-marca-checkboxes" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Tipo de Garantía
+                        </label>
+                        <select id="filtro-tipo-garantia" class="custom-input w-full rounded-xl px-4 py-2.5 font-bold text-sm shadow-sm cursor-pointer">
+                            <option value="ALL" selected>Todas las Garantías</option>
+                            <option value="TOTAL">Solo Garantía Total</option>
+                            <option value="PARCIAL">Solo Garantía Parcial</option>
+                            <option value="OTRAS">Otros Estados</option>
                         </select>
                     </div>
-                    <div class="md:col-span-7">
+
+                    <div class="md:col-span-5">
                         <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                             Búsqueda Instantánea
                         </label>
                         <div class="relative">
-                            <input type="text" id="buscador-general" placeholder="Buscar por No. OT, Cliente, Caso Marca, Serie, Categoría..." class="custom-input w-full rounded-xl pl-10 pr-10 py-2.5 text-sm shadow-sm">
+                            <input type="text" id="buscador-general" placeholder="Buscar por No. OT, Marca, Cliente, Caso, Serie, Categoría..." class="custom-input w-full rounded-xl pl-10 pr-10 py-2.5 text-sm shadow-sm">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                             </svg>
@@ -875,6 +699,9 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Chips de marcas seleccionadas (Auditoría Detallada) -->
+                <div id="detalle-marca-chips" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
                 <!-- Fila 2: Período y Botón Exportar -->
                 <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
@@ -916,11 +743,11 @@
                                 <option value="5">MAYO</option>
                                 <option value="6">JUNIO</option>
                                 <option value="7">JULIO</option>
-                                <option value="8" selected>AGOSTO</option>
+                                <option value="8">AGOSTO</option>
                                 <option value="9">SEPTIEMBRE</option>
                                 <option value="10">OCTUBRE</option>
                                 <option value="11">NOVIEMBRE</option>
-                                <option value="12">DICIEMBRE</option>
+                                <option value="12" selected>DICIEMBRE</option>
                             </select>
                             <select id="filtro-hasta-anio" class="bg-transparent font-bold cursor-pointer focus:outline-none ml-1">
                                 <option value="2026" selected>2026</option>
@@ -929,10 +756,7 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                            <button type="button" id="btn-quick-ene-ago-2026" onclick="setRangoRapido(2026, 1, 2026, 8, this)" class="btn-periodo px-3 py-1.5 rounded-xl cursor-pointer active">
-                                <span>Ene - Ago 2026</span>
-                            </button>
-                            <button type="button" id="btn-quick-2026" onclick="setRangoRapido(2026, 1, 2026, 12, this)" class="btn-periodo px-3 py-1.5 rounded-xl cursor-pointer">
+                            <button type="button" id="btn-quick-2026" onclick="setRangoRapido(2026, 1, 2026, 12, this)" class="btn-periodo px-3 py-1.5 rounded-xl cursor-pointer active">
                                 <span>Todo 2026</span>
                             </button>
                             <button type="button" id="btn-quick-2025" onclick="setRangoRapido(2025, 1, 2025, 12, this)" class="btn-periodo px-3 py-1.5 rounded-xl cursor-pointer">
@@ -956,9 +780,9 @@
                 </div>
             </div>
 
-            <!-- Tarjetas Métricas KPI Detalle (Reenfocadas a Garantías) -->
+            <!-- Tarjetas Métricas KPI Detalle (Interactivas para filtro rápido por tipo) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-transform border-t-4 border-t-blue-600">
+                <div id="kpi-card-all" onclick="toggleFiltroTipoGarantia('ALL')" title="Clic para ver todas las garantías" class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-all border-t-4 border-t-blue-600 cursor-pointer ring-2 ring-blue-500/30">
                     <div class="flex items-center justify-between">
                         <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Casos Garantía</div>
                         <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400 flex items-center justify-center font-bold">
@@ -966,10 +790,10 @@
                         </div>
                     </div>
                     <div id="kpi-total" class="text-3xl font-black text-slate-900 dark:text-white mt-2 tracking-tight">0</div>
-                    <div id="kpi-periodo-desc" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">En período seleccionado</div>
+                    <div id="kpi-periodo-desc" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Clic para ver todas</div>
                 </div>
 
-                <div class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-transform border-t-4 border-t-emerald-500">
+                <div id="kpi-card-total" onclick="toggleFiltroTipoGarantia('TOTAL')" title="Clic para filtrar solo Garantía Total" class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-all border-t-4 border-t-emerald-500 cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Garantía Total</div>
                         <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400 flex items-center justify-center font-bold">
@@ -980,7 +804,7 @@
                     <div id="kpi-total-gar-pct" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-semibold">0% del total</div>
                 </div>
 
-                <div class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-transform border-t-4 border-t-purple-600">
+                <div id="kpi-card-parcial" onclick="toggleFiltroTipoGarantia('PARCIAL')" title="Clic para filtrar solo Garantía Parcial" class="executive-card p-5 relative overflow-hidden group hover:translate-y-[-2px] transition-all border-t-4 border-t-purple-600 cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Garantía Parcial</div>
                         <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950 dark:text-purple-400 flex items-center justify-center font-bold">
@@ -1025,6 +849,7 @@
                         <thead>
                             <tr>
                                 <th class="w-28 text-center">No. OT</th>
+                                <th class="w-32 text-center">Marca</th>
                                 <th class="w-36 text-center">No. Orden Marca</th>
                                 <th class="w-36 text-center">Fecha Ingreso</th>
                                 <th class="min-w-[200px] text-left">Nombre del Cliente</th>
@@ -1032,6 +857,7 @@
                                 <th class="w-36 text-center">Modelo</th>
                                 <th class="w-32 text-center">Serie del Equipo</th>
                                 <th class="w-36 text-center">Categoría</th>
+                                <th class="w-36 text-center">Tipo Garantía</th>
                                 <th class="w-28 text-center">Tiempo Diag</th>
                                 <th class="w-28 text-center">Tiempo Cierre</th>
                             </tr>
@@ -1092,7 +918,7 @@
     </script>
 
     <!-- Carga de Datos y Aplicación -->
-    <script src="reportes_data.js?v=20261116_1"></script>
-    <script src="reporte_marca_app.js?v=20261116_1"></script>
+    <script src="reportes_data.js?v=20261221_1"></script>
+    <script src="reporte_marca_app.js?v=20261221_1"></script>
 </body>
 </html>
