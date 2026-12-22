@@ -379,7 +379,7 @@ def save_json(filepath, var_name, data, desc, meta_var_name, file_registry=None)
             
         meta = {
             "totalRegistros": len(data),
-            "archivosProcessados": len(archivos),
+            "archivosProcessados": len(file_registry) if file_registry else len(archivos),
             "errores": 0
         }
         if file_registry is not None:
@@ -441,7 +441,7 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                 rms_c_i = h.get('RMS CONDENSADOR', 20) if unidad.upper() != 'CS' else -1
                 desc_i = h.get('DESCRIPCION DEL EQUIPO', h.get('DESCRIPCION DEL EVAPORADOR', -1))
                 cant_i = h.get('CANT2', h.get('CANT', -1))
-                tipo_i = h.get('TIPO DE GARANTIA', -1)
+                tipo_i = next((idx for k, idx in h.items() if "TIPO DE GARANT" in clean_text(k) or "TIPO GARANT" in clean_text(k)), -1)
                 acep_i = h.get('ACEPTACION', -1)
                 link_i = h.get('LINK OT DIGITAL', -1)
                 
@@ -628,7 +628,7 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                     cli = safe_str(row[cli_i] if cli_i >= 0 and cli_i < len(row) else '')
                     act_raw = safe_str(row[actividad_i] if actividad_i >= 0 and actividad_i < len(row) else '')
                     act_norm = clean_text(act_raw)
-                    tipo_norm = clean_text(tipo)
+                    tipo_norm = re.sub(r'\s+', ' ', clean_text(tipo)).strip()
                     val_raw = safe_str(row[validador_garantia_i] if validador_garantia_i >= 0 and validador_garantia_i < len(row) else '')
                     val_norm = clean_text(val_raw)
                     boleta_val = safe_str(row[boleta_rnn_i] if unidad.upper() == 'CS' and boleta_rnn_i >= 0 and boleta_rnn_i < len(row) else (row[externo_rnn_i] if unidad.upper() != 'CS' and externo_rnn_i >= 0 and externo_rnn_i < len(row) else ''))
@@ -660,7 +660,9 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                         ser_list = [s for s in (ser_e, ser_c) if s and s not in ('--', '0')]
                         ser = " / ".join(ser_list)
 
-                    # REGLA 1: Excluir servicios (solo garantías)
+                    # REGLA 1: Excluir servicios y NO APLICA GARANTIA
+                    if "NO APLICA" in tipo_norm:
+                        continue
                     if "SERVICIO" in tipo_norm and "GARANTIA" not in tipo_norm:
                         continue
                     if any(x in act_norm for x in ["INSTALACION", "VISITA FUTURA INST", "MANTENIMIENTO", "DESINSTALACION", "REINSTALACION"]):
@@ -721,23 +723,24 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                                 dias_cierre = round(f_val, 1)
 
                     if ot_n and marca and marca != "DESCONOCIDA":
-                        norm_gar = "GARANTIA TOTAL" if "TOTAL" in tipo_norm else "GARANTIA PARCIAL"
-                        rms_gar = rms if rms else "N/A"
-                        garantia_data.append({
-                            "marca": marca,
-                            "rms": rms_gar,
-                            "descripcion": desc_rep,
-                            "modelo": modelo_rep,
-                            "categoria": categoria,
-                            "fecha": fecha,
-                            "anio": int(anio),
-                            "mes": mes,
-                            "mesNum": int(mes_num),
-                            "ot": ot_n,
-                            "unidad_negocio": unidad.upper(),
-                            "tipoGarantia": norm_gar
-                        })
-                        cnt_g += 1
+                        is_strict_warranty = tipo_norm in ("GARANTIA TOTAL", "GARANTIA PARCIAL")
+                        if is_strict_warranty:
+                            rms_gar = rms if rms else "N/A"
+                            garantia_data.append({
+                                "marca": marca,
+                                "rms": rms_gar,
+                                "descripcion": desc_rep,
+                                "modelo": modelo_rep,
+                                "categoria": categoria,
+                                "fecha": fecha,
+                                "anio": int(anio),
+                                "mes": mes,
+                                "mesNum": int(mes_num),
+                                "ot": ot_n,
+                                "unidad_negocio": unidad.upper(),
+                                "tipoGarantia": tipo_norm
+                            })
+                            cnt_g += 1
                         reportes_data.append({
                             "ot": ot_n,
                             "marca": marca,
