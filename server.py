@@ -346,7 +346,7 @@ class DashboardServer(SimpleHTTPRequestHandler):
                         print("Actualización completada.")
 
                         sync_files_to_github(
-                            ["data.js", "servicio_data.js", "parts_data.js",
+                            ["data.js", "portal_compradores/data.js", "servicio_data.js", "parts_data.js",
                              "seguimiento_data.js", "reportes_data.js", "api_cache.json"],
                             f"Update data: {u} {m} {a}"
                         )

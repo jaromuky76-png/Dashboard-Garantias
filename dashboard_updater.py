@@ -5,6 +5,7 @@ import xlsx_parser
 import urllib.request
 import re
 import time
+import shutil
 
 # Configuración API Gestioo y caché
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +34,7 @@ output_svc = os.path.join(BASE_DIR, "servicio_data.js")
 output_pts = os.path.join(BASE_DIR, "parts_data.js")
 output_seg = os.path.join(BASE_DIR, "seguimiento_data.js")
 output_rep = os.path.join(BASE_DIR, "reportes_data.js")
+PORTAL_DATA_JS = os.path.join(BASE_DIR, "portal_compradores", "data.js")
 
 def load_cache():
     if os.path.exists(CACHE_PATH):
@@ -387,6 +389,9 @@ def save_json(filepath, var_name, data, desc, meta_var_name, file_registry=None)
             f.write(f"// Generado por dashboard_updater.py -- {desc}\n")
             f.write(f"window.{var_name} = {json.dumps(data, ensure_ascii=False)};\n")
             f.write(f"window.{meta_var_name} = {json.dumps(meta, ensure_ascii=False)};\n")
+        if os.path.abspath(filepath) == os.path.abspath(output_js):
+            os.makedirs(os.path.dirname(PORTAL_DATA_JS), exist_ok=True)
+            shutil.copy2(filepath, PORTAL_DATA_JS)
     except Exception as e:
         print(f"Error guardando {filepath}: {e}")
 

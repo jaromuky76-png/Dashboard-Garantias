@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SINSA • Portal de Calidad y Garantías para Compradores</title>
+    <link rel="icon" type="image/png" href="sinsa_logo.png">
+    <!-- Inicialización de tema anti-parpadeo -->
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('theme_portal_sinsa') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    },
+                    colors: {
+                        sinsa: {
+                            green: '#6CAE2A',
+                            dark: '#4E8C1C',
+                            emerald: '#00A859',
+                            amber: '#EAA234',
+                            orange: '#F58220',
+                            soft: '#EEF5E8'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS con estilos (xlsx.bundle.js local + fallback CDN) -->
+    <script src="xlsx.bundle.js"></script>
+    <script>
+        if (typeof XLSX === 'undefined' || !XLSX.utils) {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');
+        }
+    </script>
+    <style>
+        :root {
+            --bg-page: #F4F8F2;
+            --bg-card: #FFFFFF;
+            --bg-card-alt: #F8FBF6;
+            --bg-input: #FFFFFF;
+            --border-card: #D8E6D2;
+            --border-input: #C3D6BA;
+            --text-main: #0F172A;
+            --text-muted: #4B5D4A;
+            --th-bg: #EEF5E8;
+            --th-text: #2F4F24;
+            --row-hover: #F5FAF2;
+            --table-border: #E5EFE0;
+            --card-shadow: 0 6px 24px -6px rgba(46, 92, 22, 0.08), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+            --sinsa-green: #6CAE2A;
+            --sinsa-green-dark: #4E8C1C;
+            --sinsa-healthy: #00A859;
+            --sinsa-amber: #EAA234;
+            --sinsa-orange: #F58220;
+            --sinsa-red: #DC2626;
+        }
+
+        html.dark {
+            --bg-page: #0B140E;
+            --bg-card: #121E17;
+            --bg-card-alt: #16241C;
+            --bg-input: #17271E;
+            --border-card: #24382B;
+            --border-input: #314B3A;
+            --text-main: #F1F5F9;
+            --text-muted: #9BB39E;
+            --th-bg: #17281E;
+            --th-text: #B8DF98;
+            --row-hover: rgba(108, 174, 42, 0.08);
+            --table-border: rgba(216, 230, 210, 0.08);
+            --card-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+        }
+
+        body {
+            background-color: var(--bg-page);
+            background-image:
+                radial-gradient(circle at 6% 4%, rgba(108, 174, 42, 0.09), transparent 34%),
+                radial-gradient(circle at 94% 92%, rgba(234, 162, 52, 0.08), transparent 32%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .sinsa-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 1rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .sinsa-input {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-input);
+            color: var(--text-main);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .sinsa-input:focus {
+            outline: none;
+            border-color: var(--sinsa-green);
+            box-shadow: 0 0 0 3px rgba(108, 174, 42, 0.18);
+        }
+
+        .sinsa-header-accent {
+            background: linear-gradient(90deg, #4E8C1C 0%, #6CAE2A 55%, #EAA234 100%);
+        }
+
+        .sinsa-btn-primary {
+            background-color: #4E8C1C;
+            color: #FFFFFF;
+            transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+        }
+
+        .sinsa-btn-primary:hover {
+            background-color: #3F7316;
+        }
+
+        .sinsa-btn-amber {
+            background-color: #EAA234;
+            color: #1F2937;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .sinsa-btn-amber:hover {
+            background-color: #D99122;
+        }
+
+        .portal-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+        }
+
+        .portal-table th {
+            background-color: var(--th-bg);
+            color: var(--th-text);
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 12px;
+            border-bottom: 2px solid var(--border-card);
+            white-space: nowrap;
+        }
+
+        .portal-table th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .portal-table th.sortable:hover {
+            color: var(--sinsa-green-dark);
+        }
+
+        html.dark .portal-table th.sortable:hover {
+            color: #A4DC6E;
+        }
+
+        .portal-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--table-border);
+            font-size: 0.8125rem;
+            vertical-align: middle;
+        }
+
+        .portal-table tbody tr:hover {
+            background-color: var(--row-hover);
+        }
+
+        .sim-input {
+            background-color: var(--bg-card-alt);
+            border: 1px solid var(--border-input);
+            color: var(--text-main);
+            border-radius: 0.5rem;
+            padding: 5px 8px;
+            width: 96px;
+            text-align: right;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            transition: all 0.15s ease;
+        }
+
+        .sim-input:focus {
+            outline: none;
+            border-color: var(--sinsa-green);
+            background-color: var(--bg-input);
+            box-shadow: 0 0 0 3px rgba(108, 174, 42, 0.22);
+        }
+
+        .sim-input.has-value {
+            border-color: #6CAE2A;
+            background-color: rgba(108, 174, 42, 0.08);
+        }
+
+        .badge-green {
+            background-color: #DCFCE7;
+            color: #166534;
+            border: 1px solid #86EFAC;
+        }
+
+        .badge-amber {
+            background-color: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FCD34D;
+        }
+
+        .badge-red {
+            background-color: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #FCA5A5;
+        }
+
+        .badge-neutral {
+            background-color: #F1F5F9;
+            color: #64748B;
+            border: 1px solid #CBD5E1;
+        }
+
+        html.dark .badge-green {
+            background-color: rgba(0, 168, 89, 0.18);
+            color: #6EE7B7;
+            border-color: rgba(0, 168, 89, 0.42);
+        }
+
+        html.dark .badge-amber {
+            background-color: rgba(234, 162, 52, 0.18);
+            color: #FCD34D;
+            border-color: rgba(234, 162, 52, 0.45);
+        }
+
+        html.dark .badge-red {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #FCA5A5;
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        html.dark .badge-neutral {
+            background-color: rgba(148, 163, 184, 0.12);
+            color: #94A3B8;
+            border-color: rgba(148, 163, 184, 0.28);
+        }
+
+        .quick-btn {
+            border: 1px solid var(--border-input);
+            background-color: var(--bg-card-alt);
+            color: var(--text-muted);
+            transition: all 0.15s ease;
+        }
+
+        .quick-btn:hover {
+            border-color: var(--sinsa-green);
+            color: var(--sinsa-green-dark);
+            background-color: rgba(108, 174, 42, 0.1);
+        }
+
+        html.dark .quick-btn:hover {
+            color: #B8DF98;
+        }
+
+        .quick-btn.active {
+            background-color: #4E8C1C;
+            border-color: #4E8C1C;
+            color: #FFFFFF;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(108, 174, 42, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(78, 140, 28, 0.6); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.22s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Barra superior de acento corporativo SINSA -->
+    <div class="sinsa-header-accent h-1.5 w-full"></div>
+
+    <div class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- 1. HEADER CORPORATIVO SINSA (Solo lectura, sin navegación externa) -->
+        <header class="sinsa-card px-5 sm:px-6 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="shrink-0 bg-white rounded-xl p-1.5 border border-[#D8E6D2] shadow-sm">
+                        <img src="sinsa_logo.png" alt="Logo SINSA" class="h-12 w-auto object-contain rounded-lg">
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#EEF5E8] text-[#3F7316] dark:bg-[#1E3524] dark:text-[#A8DF76] border border-[#CFE4C0] dark:border-[#2E5238]">
+                                SINSA • SILVA INTERNACIONAL S.A.
+                            </span>
+                            <span class="text-[11px] font-semibold text-[var(--text-muted)]">Módulo de Compras • Solo Lectura</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-main)] leading-tight">
+                            Portal de Calidad y Garantías
+                        </h1>
+                        <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                            Análisis de Incidencias por Marca y RMS para Decisiones de Compra
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 lg:justify-end">
+                    <!-- Indicador de Cobertura -->
+                    <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-[var(--border-card)] bg-[var(--bg-card-alt)]">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#00A859] shrink-0"></span>
+                        <div class="text-left leading-tight">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Base Actualizada</div>
+                            <div id="header-coverage" class="text-xs font-extrabold text-[var(--text-main)]">Cargando datos...</div>
+                        </div>
+                    </div>
+
+                    <!-- Selector de Tema Claro / Oscuro -->
+                    <div class="flex items-center p-1 rounded-xl bg-[var(--bg-card-alt)] border border-[var(--border-card)]" role="group" aria-label="Selector de tema">
+                        <button type="button" id="btn-theme-light" onclick="setTheme('light')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer" title="Modo Claro">
+                            <svg class="w-3.5 h-3.5 text-[#EAA234]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                            <span>Claro</span>
+                        </button>
+                        <button type="button" id="btn-theme-dark" onclick="setTheme('dark')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer" title="Modo Oscuro">
+                            <svg class="w-3.5 h-3.5 text-[#A8DF76]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                            </svg>
+                            <span>Oscuro</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. PANEL DE FILTROS PARA COMPRADORES -->
+        <section class="sinsa-card p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+                <!-- Selector Multi-Marca -->
+                <div class="lg:col-span-4 relative" id="marca-dropdown-wrap">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                            Marca(s) Asignadas
+                        </label>
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <button type="button" id="btn-save-preset" class="font-bold text-[#4E8C1C] dark:text-[#A8DF76] hover:underline cursor-pointer" title="Guardar la selección actual en este navegador">
+                                Guardar Mis Marcas
+                            </button>
+                            <span class="text-slate-300 dark:text-slate-600">|</span>
+                            <button type="button" id="btn-load-preset" class="font-bold text-[#C87D12] dark:text-[#FCD34D] hover:underline cursor-pointer" title="Cargar sus marcas guardadas">
+                                Mis Marcas
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="marca-btn" class="sinsa-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold flex items-center justify-between gap-2 text-left cursor-pointer">
+                        <span id="marca-label" class="truncate">Todas las Marcas</span>
+                        <svg id="marca-arrow" class="w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div id="marca-panel" class="hidden absolute left-0 right-0 mt-1.5 z-50 rounded-xl border border-[var(--border-card)] bg-[var(--bg-card)] shadow-2xl p-3 space-y-2.5 min-w-[270px]">
+                        <input type="text" id="marca-search" placeholder="Buscar marca..." class="sinsa-input w-full rounded-lg px-3 py-2 text-xs font-medium">
+                        <div class="flex items-center justify-between text-[11px] border-b border-[var(--table-border)] pb-2">
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-marcas-todas" class="font-bold text-[#4E8C1C] dark:text-[#A8DF76] hover:underline cursor-pointer">Todas</button>
+                                <span class="text-slate-300 dark:text-slate-600">|</span>
+                                <button type="button" id="btn-marcas-limpiar" class="font-bold text-red-600 dark:text-red-400 hover:underline cursor-pointer">Limpiar</button>
+                            </div>
+                            <span id="marca-sel-count" class="text-[var(--text-muted)] font-semibold">Todas</span>
+                        </div>
+                        <div id="marca-checkboxes" class="max-h-60 overflow-y-auto space-y-0.5 pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- Categoría / Línea -->
+                <div class="lg:col-span-3">
+                    <label for="filter-categoria" class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                        Categoría / Línea
+                    </label>
+                    <select id="filter-categoria" class="sinsa-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold cursor-pointer">
+                        <option value="ALL">Todas las Categorías</option>
+                    </select>
+                </div>
+
+                <!-- Tipo de Garantía -->
+                <div class="lg:col-span-3">
+                    <label for="filter-tipo" class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                        Tipo de Garantía
+                    </label>
+                    <select id="filter-tipo" class="sinsa-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold cursor-pointer">
+                        <option value="ALL">Todas (Total + Parcial)</option>
+                        <option value="GARANTIA TOTAL">Solo Garantía Total (Cambio)</option>
+                        <option value="GARANTIA PARCIAL">Solo Garantía Parcial (Reparación)</option>
+                    </select>
+                </div>
+
+                <!-- Unidad -->
+                <div class="lg:col-span-2">
+                    <label for="filter-unidad" class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                        Unidad
+                    </label>
+                    <select id="filter-unidad" class="sinsa-input w-full rounded-xl px-3.5 py-2.5 text-sm font-bold cursor-pointer">
+                        <option value="ALL">Todas (CS + MAESTROS)</option>
+                        <option value="CS">CS (Centro de Servicio)</option>
+                        <option value="MAESTROS">MAESTROS (Domicilio)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Fila de Período y Botones Rápidos -->
+            <div class="pt-3 border-t border-[var(--table-border)] flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mr-1">Período:</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-[var(--text-muted)]">Desde</span>
+                        <select id="desde-mes" class="sinsa-input rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"></select>
+                        <select id="desde-anio" class="sinsa-input rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"></select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-[var(--text-muted)]">Hasta</span>
+                        <select id="hasta-mes" class="sinsa-input rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"></select>
+                        <select id="hasta-anio" class="sinsa-input rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"></select>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-quick="3m" class="quick-btn px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Últimos 3m</button>
+                    <button type="button" data-quick="6m" class="quick-btn px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Últimos 6m</button>
+                    <button type="button" data-quick="2026" class="quick-btn px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Todo 2026</button>
+                    <button type="button" data-quick="2025" class="quick-btn px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Todo 2025</button>
+                    <button type="button" data-quick="all" class="quick-btn px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Todo el Historial</button>
+                </div>
+            </div>
+
+            <!-- Chips de Marcas Seleccionadas -->
+            <div id="active-brand-chips" class="hidden flex flex-wrap items-center gap-1.5 pt-1"></div>
+        </section>
+
+        <!-- 3. 4 TARJETAS KPI -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sinsa-card p-5 border-l-4 border-l-[#6CAE2A]">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">Total Fallas Reportadas</div>
+                <div id="kpi-total-fallas" class="text-3xl font-black text-[var(--text-main)] tabular-nums">0</div>
+                <div id="kpi-total-fallas-sub" class="text-xs font-semibold text-[var(--text-muted)] mt-1">En marcas y período elegidos</div>
+            </div>
+
+            <div class="sinsa-card p-5 border-l-4 border-l-[#EF4444]">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">Garantías Totales</div>
+                <div id="kpi-gar-total" class="text-3xl font-black text-[#DC2626] dark:text-[#F87171] tabular-nums">0</div>
+                <div id="kpi-gar-total-sub" class="text-xs font-semibold text-[var(--text-muted)] mt-1">0.0% del total de fallas</div>
+            </div>
+
+            <div class="sinsa-card p-5 border-l-4 border-l-[#EAA234]">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">Garantías Parciales</div>
+                <div id="kpi-gar-parcial" class="text-3xl font-black text-[#C87D12] dark:text-[#FCD34D] tabular-nums">0</div>
+                <div id="kpi-gar-parcial-sub" class="text-xs font-semibold text-[var(--text-muted)] mt-1">0.0% del total de fallas</div>
+            </div>
+
+            <div class="sinsa-card p-5 border-l-4 border-l-[#00A859]">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span id="kpi-rms-sim-label" class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">Artículos RMS Afectados</span>
+                    <span id="kpi-rms-sim-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold"></span>
+                </div>
+                <div id="kpi-rms-sim" class="text-3xl font-black text-[#00A859] dark:text-[#34D399] tabular-nums">0</div>
+                <div id="kpi-rms-sim-sub" class="text-xs font-semibold text-[var(--text-muted)] mt-1">Ingrese cantidades para simular %</div>
+            </div>
+        </section>
+
+        <!-- 4. GRÁFICOS DE IMPACTO (2 columnas) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="sinsa-card p-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-[var(--text-main)]">Top 10 Artículos con Mayor Incidencia</h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Haz clic en una barra para ver las OTs de respaldo</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] font-bold shrink-0">
+                        <span class="flex items-center gap-1 text-[var(--text-muted)]"><span class="w-2.5 h-2.5 rounded-sm bg-[#EF4444]"></span>Total</span>
+                        <span class="flex items-center gap-1 text-[var(--text-muted)]"><span class="w-2.5 h-2.5 rounded-sm bg-[#EAA234]"></span>Parcial</span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart-top-rms"></canvas>
+                </div>
+            </div>
+
+            <div class="sinsa-card p-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-[var(--text-main)]">Tendencia Mensual de Fallas</h2>
+                        <p class="text-[11px] text-[var(--text-muted)]">Evolución de reclamos de garantía en el período seleccionado</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] font-bold shrink-0">
+                        <span class="flex items-center gap-1 text-[var(--text-muted)]"><span class="w-2.5 h-2.5 rounded-sm bg-[#EF4444]"></span>Total</span>
+                        <span class="flex items-center gap-1 text-[var(--text-muted)]"><span class="w-2.5 h-2.5 rounded-sm bg-[#EAA234]"></span>Parcial</span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chart-trend"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. BARRA DEL SIMULADOR DE TASA DE FALLA Y ACCIONES -->
+        <section class="sinsa-card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--text-main)]">Semáforo de Falla:</span>
+                <span class="badge-green px-2.5 py-1 rounded-full text-[11px] font-bold">Verde &lt; 2% · Saludable</span>
+                <span class="badge-amber px-2.5 py-1 rounded-full text-[11px] font-bold">Ámbar 2% – 5% · Atención</span>
+                <span class="badge-red px-2.5 py-1 rounded-full text-[11px] font-bold">Rojo &gt; 5% · Crítico</span>
+                <span id="sim-summary-pill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#EEF5E8] text-[#3F7316] dark:bg-[#1E3524] dark:text-[#A8DF76] border border-[#CFE4C0] dark:border-[#2E5238]"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-open-paste-modal" class="sinsa-btn-amber px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <span>Evaluar Lista desde Excel</span>
+                </button>
+
+                <button type="button" id="btn-only-simulated" class="quick-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                    </svg>
+                    <span>Solo Simulados</span>
+                </button>
+
+                <button type="button" id="btn-clear-sim" class="quick-btn px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer hover:!border-red-400 hover:!text-red-600 dark:hover:!text-red-400">
+                    Limpiar Simulación
+                </button>
+
+                <button type="button" id="btn-export-excel" class="sinsa-btn-primary px-4 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Descargar Excel (.xlsx)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. TABLA CONSOLIDADA POR ARTÍCULO (RMS) + SIMULADOR EN LÍNEA -->
+        <section class="sinsa-card overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-[var(--table-border)] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-[var(--text-main)]">Detalle Consolidado por Artículo (RMS)</h2>
+                    <p id="table-row-count" class="text-xs text-[var(--text-muted)] mt-0.5">Cargando artículos...</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative">
+                        <input type="text" id="table-search" placeholder="Buscar RMS, descripción, modelo o marca..." class="sinsa-input rounded-xl pl-9 pr-3 py-2 text-xs font-medium w-64 sm:w-72">
+                        <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <select id="page-size" class="sinsa-input rounded-xl px-3 py-2 text-xs font-bold cursor-pointer" title="Filas por página">
+                        <option value="25" selected>25 filas</option>
+                        <option value="50">50 filas</option>
+                        <option value="100">100 filas</option>
+                        <option value="ALL">Todos</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="portal-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable text-left" data-sort="marca">Marca <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="sortable text-center" data-sort="rms">RMS <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="text-left min-w-[240px]">Producto / Modelo</th>
+                            <th class="sortable text-center" data-sort="parcial">G. Parcial <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="sortable text-center" data-sort="total">G. Total <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="sortable text-center" data-sort="totalFallas">Total Fallas <span class="sort-ind">↓</span></th>
+                            <th class="sortable text-right" data-sort="qty">Unid. Compradas <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="sortable text-center" data-sort="pctFalla">% Falla <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="sortable text-center" data-sort="pctTotal">% G. Total <span class="sort-ind opacity-40">↕</span></th>
+                            <th class="text-center">Semáforo</th>
+                            <th class="text-center">Respaldo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-tbody">
+                        <tr>
+                            <td colspan="11" class="text-center py-10 text-[var(--text-muted)] text-sm">Cargando base de garantías...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 border-t border-[var(--table-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[var(--bg-card-alt)]">
+                <div id="pagination-info" class="text-xs font-semibold text-[var(--text-muted)]">--</div>
+                <div id="pagination-controls" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+        </section>
+
+        <!-- Footer discreto SINSA -->
+        <footer class="text-center text-[11px] text-[var(--text-muted)] py-2">
+            SINSA • Silva Internacional S.A. — Portal de Calidad y Garantías para Compradores. Los valores ingresados en el simulador permanecen privados en su navegador.
+        </footer>
+    </div>
+
+    <!-- MODAL 1: PEGAR LISTA MASIVA DESDE EXCEL -->
+    <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="sinsa-card w-full max-w-2xl p-6 space-y-4 animate-fadeIn">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-black text-[var(--text-main)]">Evaluar Lista de Compra desde Excel</h3>
+                    <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                        Copia dos columnas desde Excel (<strong class="text-[var(--text-main)]">RMS</strong> y <strong class="text-[var(--text-main)]">Cantidad Comprada</strong>) y pégalas aquí para cruzarlas automáticamente contra el histórico de garantías.
+                    </p>
+                </div>
+                <button type="button" id="btn-paste-cancel" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg cursor-pointer" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <div class="text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--bg-card-alt)] border border-[var(--border-card)] rounded-lg px-3 py-2 font-mono">
+                    Ejemplo (separado por tabulación, coma o punto y coma):<br>
+                    140411901&#9;250<br>
+                    100373496&#9;120<br>
+                    130343351&#9;80
+                </div>
+                <textarea id="paste-textarea" rows="8" placeholder="Pega aquí las columnas RMS y Unidades Compradas..." class="sinsa-input w-full rounded-xl p-3 text-xs font-mono leading-relaxed resize-y"></textarea>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-[var(--text-main)] cursor-pointer select-none">
+                <input type="checkbox" id="paste-include-zero" checked class="w-4 h-4 rounded accent-[#4E8C1C]">
+                <span>Incluir también RMS pegados con 0 fallas en el período seleccionado (aparecerán en 0.00% Verde)</span>
+            </label>
+
+            <div id="paste-preview" class="hidden rounded-xl border border-[var(--border-card)] bg-[var(--bg-card-alt)] p-3 text-xs text-[var(--text-main)]"></div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--table-border)]">
+                <button type="button" id="btn-paste-analyze" class="quick-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    Previsualizar Cruce
+                </button>
+                <button type="button" id="btn-paste-apply" class="sinsa-btn-primary px-5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                    Aplicar Simulación
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETALLE DE OTs DE RESPALDO (Sin PII de clientes) -->
+    <div id="ot-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="sinsa-card w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-fadeIn">
+            <div class="p-5 border-b border-[var(--table-border)] flex items-start justify-between gap-3">
+                <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#4E8C1C] dark:text-[#A8DF76] mb-0.5">Respaldo de Garantías</div>
+                    <h3 id="ot-modal-title" class="text-lg font-black text-[var(--text-main)]">--</h3>
+                    <p id="ot-modal-subtitle" class="text-xs text-[var(--text-muted)] mt-0.5">--</p>
+                </div>
+                <button type="button" id="btn-ot-close" class="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg cursor-pointer" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="ot-modal-stats" class="px-5 py-3 bg-[var(--bg-card-alt)] border-b border-[var(--table-border)] flex flex-wrap gap-2 text-xs font-bold"></div>
+
+            <div class="overflow-y-auto flex-1">
+                <table class="portal-table">
+                    <thead class="sticky top-0 z-10">
+                        <tr>
+                            <th class="text-center">Nro. OT</th>
+                            <th class="text-center">Fecha</th>
+                            <th class="text-center">Mes / Año</th>
+                            <th class="text-center">Unidad</th>
+                            <th class="text-center">Tipo de Garantía</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ot-modal-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIÓN -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#1E3524] text-white border border-[#6CAE2A] shadow-xl text-xs font-bold animate-fadeIn"></div>
+
+    <!-- Gestión de Tema -->
+    <script>
+        function updateThemeUI() {
+            var isDark = document.documentElement.classList.contains('dark');
+            var btnLight = document.getElementById('btn-theme-light');
+            var btnDark = document.getElementById('btn-theme-dark');
+            if (!btnLight || !btnDark) return;
+
+            if (isDark) {
+                btnDark.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-[#4E8C1C] text-white shadow-sm';
+                btnLight.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)]';
+            } else {
+                btnLight.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-white text-[#3F7316] shadow-sm border border-[#CFE4C0]';
+                btnDark.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)]';
+            }
+        }
+
+        function setTheme(mode) {
+            if (mode === 'dark') {
+                document.documentElement.classList.add('dark');
+                try { localStorage.setItem('theme_portal_sinsa', 'dark'); } catch (e) {}
+            } else {
+                document.documentElement.classList.remove('dark');
+                try { localStorage.setItem('theme_portal_sinsa', 'light'); } catch (e) {}
+            }
+            updateThemeUI();
+            if (typeof window.refreshPortalCharts === 'function') {
+                window.refreshPortalCharts();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateThemeUI);
+    </script>
+
+    <!-- Carga dinámica sin caché de datos y lógica -->
+    <script>
+        (function () {
+            var v = Date.now();
+            ['data.js', 'compras_app.js'].forEach(function (src) {
+                var s = document.createElement('script');
+                s.src = src + '?v=' + v;
+                s.async = false;
+                document.body.appendChild(s);
+            });
+        })();
+    </script>
+</body>
+</html>

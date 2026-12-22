@@ -14,3 +14,11 @@ services:
     #   name: data
     #   mountPath: /var/lib/data
     #   sizeGB: 1
+  - type: web
+    name: portal-garantias-sinsa
+    runtime: static
+    staticPublishPath: portal_compradores
+    headers:
+      - path: /data.js
+        name: Cache-Control
+        value: no-cache, must-revalidate
