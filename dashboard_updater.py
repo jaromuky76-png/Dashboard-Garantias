@@ -142,9 +142,30 @@ def is_valid_desc(d):
         return False
     return True
 
+def normalize_brand(marca_raw, desc_raw=""):
+    m = safe_str(marca_raw, "").upper().strip()
+    m = re.sub(r'\s+', ' ', m)
+    # Normalizar variantes ortográficas de POWERXL (mantener B+D y BLACK&DECKER estrictamente separados)
+    if m in ("PORWERXL", "POWER XL", "PORWER XL", "POWERXL"):
+        return "POWERXL"
+    # Corregir typo conocido donde herramientas Milwaukee fueron digitadas bajo LG o Hisense
+    if m in ("LG", "HISENSE") and "MILWAUKEE" in safe_str(desc_raw, "").upper():
+        return "MILWAUKEE"
+    return m if m else "DESCONOCIDA"
+
+def clean_rms(v):
+    s = safe_str(v, "")
+    if clean_text(s) in ("", "--", "-", "0", "N/A", "#N/A", "NONE", "NULL", "**", "*"):
+        return ""
+    return s
+
 def classify_category(desc, marca, act="", mod=""):
     text = " " + clean_text(f"{desc} {mod} {act}") + " "
-    marca_u = clean_text(marca or "")
+    marca_u = clean_text(normalize_brand(marca, desc))
+
+    # Regla explícita: B+D y marcas de pequeños electrodomésticos / cuidado personal
+    if marca_u in ("B+D", "REMINGTON", "POWERXL", "OSTER", "HAMILTON BEACH", "NUTRI BULLET", "MAGIC BULLET"):
+        return "Electrodomésticos"
 
     # 1. Audio y Video (TV)
     tv_keywords = [
@@ -166,26 +187,40 @@ def classify_category(desc, marca, act="", mod=""):
     if any(k in text for k in ac_keywords) or re.search(r"\b(AP-\d+CW|AS-\d+|AU-\d+|VM\d+C|VR\d+|S4-W|US-W)\b", text):
         return "Climatización (A/C)"
 
-    # 3. Línea Blanca
+    # 2b. Proteger herramientas específicas que contienen subcadenas de Línea Blanca (ej. HIDROLAVADORA, ARRANCADOR)
+    if "HIDROLAVADORA" in text or "ARRANCADOR" in text:
+        return "Herramientas y Maquinaria"
+
+    # 3. Línea Blanca (Electrodomésticos mayores)
     lb_keywords = [
-        "REFRIGERAD", "LAVADORA", "SECADORA", "TORRE DE LAVADO", "CENTRO DE LAVADO",
+        "REFRIGERAD", "TORRE DE LAVADO", "CENTRO DE LAVADO",
         "CARGA SUPERIOR", "CARGA FRONTAL", "CONGELADOR", "FREEZER", "MICROONDAS",
         "MICROONDA", "ESTUFA", "COCINA", "QUEMADORES", "HORNO", "CAMPANA",
         "EXTRACTOR DE GRASA", "DISPENSADOR", "GP-DISP", "OASIS", "ENFRIADOR",
         "EXHIBIDOR", "MINI BAR", "MINIBAR", "FRIGOBAR", "LAVAVAJILLA", "ICE MAKER",
-        "FABRICADOR DE HIELO", "LICUADORA", "LICUADOR", "NUTRIBULLET", "MAGIC BULLET",
+        "FABRICADOR DE HIELO"
+    ]
+    is_lavadora_lb = bool(re.search(r"(?<!HIDRO)LAVADORA", text))
+    is_secadora_lb = ("SECADORA" in text and "CABELLO" not in text and "PELO" not in text and "MANO" not in text)
+    if is_lavadora_lb or is_secadora_lb or any(k in text for k in lb_keywords) or marca_u in ("G-PLUS",):
+        return "Línea Blanca"
+
+    # 3b. Electrodomésticos (Pequeños electrodomésticos y cuidado personal)
+    el_keywords = [
+        "LICUADORA", "LICUADOR", "NUTRIBULLET", "MAGIC BULLET",
         "CAFETERA", "PERCOLADORA", "TOSTADOR", "SANDWICHERA", "WAFFLERA", "WAFLERA",
         "PLANCHA", "VAPORIZADOR", "FREIDORA", "AIR FRY", "OLLA", "ARROCERA",
         "BATIDORA", "PROCESADOR DE ALIMENTO", "EXTRACTOR DE JUGO", "EXPRIMIDOR",
-        "ASPIRADORA", "HERVIDOR"
+        "ASPIRADORA", "HERVIDOR", "AFEITADORA", "SECADORA DE CABELLO", "ALISADORA",
+        "CEPILLO EMISOR", "CORTADORA CABELLO", "CORTADORA DE CABELLO"
     ]
-    if any(k in text for k in lb_keywords) or marca_u in ("G-PLUS", "NUTRI BULLET", "MAGIC BULLET"):
-        return "Línea Blanca"
+    if any(k in text for k in el_keywords):
+        return "Electrodomésticos"
 
     # 4. Herramientas y Maquinaria
     hm_keywords = [
         "TALADRO", "ESMERIL", "SIERRA", "BOMBA", "HIDROLAVADORA", "HIDRONEUMATICO",
-        "DESBROZADORA", "CORTACESPED", "CORTAGRAMA", "CORTA GRAMA", "TRACTOR",
+        "ARRANCADOR", "DESBROZADORA", "CORTACESPED", "CORTAGRAMA", "CORTA GRAMA", "TRACTOR",
         "PODADORA", "MOTOSIERRA", "MULTICUTTER", "MULTICUTTTER", "GENERADOR",
         "COMPRESOR", "SOLDADOR", "MOTOBOMBA", "PULIDORA", "LIJADORA", "ROTOMARTILLO",
         "DEMOLEDOR", "COMPACTADORA", "ALISADORA", "CANTEADORA", "CORTE RECTO DE CERAMICA",
@@ -397,7 +432,8 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                 ot_i = h.get('NO. OT', h.get('NO. OT/MR', -1))
                 fecha_i = next((idx for k, idx in h.items() if "FECHA Y HR" in k or "FECHA DE CREACION" in k or "FECHA Y HORA" in k or "FECHA DE INGRESO" in k), -1)
                 marca_i = h.get('MARCA', -1)
-                rms_i = h.get('RMS', h.get('RMS EVAPORADOR', -1))
+                rms_i = h.get('RMS', 23) if unidad.upper() == 'CS' else h.get('RMS EVAPORADOR', 19)
+                rms_c_i = h.get('RMS CONDENSADOR', 20) if unidad.upper() != 'CS' else -1
                 desc_i = h.get('DESCRIPCION DEL EQUIPO', h.get('DESCRIPCION DEL EVAPORADOR', -1))
                 cant_i = h.get('CANT2', h.get('CANT', -1))
                 tipo_i = h.get('TIPO DE GARANTIA', -1)
@@ -436,9 +472,14 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                     tipo = safe_str(row[tipo_i] if tipo_i >= 0 and tipo_i < len(row) else None).upper()
                     
                     acep = safe_str(row[acep_i] if acep_i >= 0 and acep_i < len(row) else None).upper()
-                    marca = safe_str(row[marca_i] if marca_i >= 0 and marca_i < len(row) else None, 'DESCONOCIDA').upper()
-                    rms = safe_str(row[rms_i] if rms_i >= 0 and rms_i < len(row) else None, 'N/A')
                     desc = safe_str(row[desc_i] if desc_i >= 0 and desc_i < len(row) else None, '')
+                    marca = normalize_brand(row[marca_i] if marca_i >= 0 and marca_i < len(row) else None, desc)
+                    if unidad.upper() == 'CS':
+                        rms = clean_rms(row[rms_i] if rms_i >= 0 and rms_i < len(row) else None)
+                    else:
+                        rms_e = clean_rms(row[rms_i] if rms_i >= 0 and rms_i < len(row) else None)
+                        rms_c = clean_rms(row[rms_c_i] if rms_c_i >= 0 and rms_c_i < len(row) else None)
+                        rms = " / ".join([x for x in (rms_e, rms_c) if x])
                     cant = safe_int(row[cant_i] if cant_i >= 0 and cant_i < len(row) else None, 1)
                     ot_n = safe_str(row[ot_i] if ot_i >= 0 and ot_i < len(row) else None, '')
                     link = safe_str(row[link_i] if link_i >= 0 and link_i < len(row) else None, '')
@@ -591,13 +632,13 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                         npp_val = safe_str(row[npp_i] if npp_i >= 0 and npp_i < len(row) else '')
                         mod_val = safe_str(row[mod_i] if mod_i >= 0 and mod_i < len(row) else '')
                         ser = safe_str(row[ser_i] if ser_i >= 0 and ser_i < len(row) else '')
-                        # En CS, Col S (NPP) es la columna oficial para modelo
-                        if npp_val and npp_val not in ('--', '0', 'N/A', 'None'):
+                        # En CS, Col S (NPP) es la columna oficial para modelo (sin mezclar jamás con RMS Col X)
+                        if npp_val and npp_val not in ('--', '-', '0', 'N/A', '#N/A', 'None'):
                             modelo_rep = npp_val
-                        elif mod_val and mod_val not in ('--', '0', 'N/A', 'None'):
+                        elif mod_val and mod_val not in ('--', '-', '0', 'N/A', '#N/A', 'None'):
                             modelo_rep = mod_val
                         else:
-                            modelo_rep = rms
+                            modelo_rep = ''
                         desc_rep = desc if is_valid_desc(desc) else (act_raw if is_valid_desc(act_raw) else desc)
                     else:
                         mod_e = safe_str(row[mod_e_i] if mod_e_i >= 0 and mod_e_i < len(row) else '')
@@ -608,9 +649,9 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
                         desc_c = safe_str(row[desc_c_i] if desc_c_i >= 0 and desc_c_i < len(row) else '')
                         desc_list = [d for d in (desc_e, desc_c) if is_valid_desc(d)]
                         desc_rep = " / ".join(desc_list) if desc_list else (act_raw if is_valid_desc(act_raw) else desc)
-                        # En Maestros, Col V (modelo evaporador) es la columna oficial para modelo
-                        mod_list = [m for m in (mod_e, mod_c) if m and m not in ('--', '0', 'N/A', 'None')]
-                        modelo_rep = " / ".join(mod_list) if mod_list else rms
+                        # En Maestros, Col V (modelo evaporador) / Col X (modelo condensador) sin mezclar jamás con RMS
+                        mod_list = [m for m in (mod_e, mod_c) if m and m not in ('--', '-', '0', 'N/A', '#N/A', 'None')]
+                        modelo_rep = " / ".join(mod_list) if mod_list else ''
                         ser_list = [s for s in (ser_e, ser_c) if s and s not in ('--', '0')]
                         ser = " / ".join(ser_list)
 
@@ -676,7 +717,7 @@ def process_single_file(filepath, unidad, anio, mes, mes_num):
 
                     if ot_n and marca and marca != "DESCONOCIDA":
                         norm_gar = "GARANTIA TOTAL" if "TOTAL" in tipo_norm else "GARANTIA PARCIAL"
-                        rms_gar = rms if (rms and rms not in ("N/A", "--", "0")) else (modelo_rep if modelo_rep else "N/A")
+                        rms_gar = rms if rms else "N/A"
                         garantia_data.append({
                             "marca": marca,
                             "rms": rms_gar,

@@ -1055,7 +1055,7 @@
         if (btnNext) btnNext.disabled = (currentPage >= totalPages);
 
         if (pageItems.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No se encontraron casos de garantía con los filtros seleccionados.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No se encontraron casos de garantía con los filtros seleccionados.</td></tr>`;
             return;
         }
 
@@ -1108,6 +1108,7 @@
                 <td class="text-center">${noCasoBadge}</td>
                 <td class="text-center text-slate-700 dark:text-slate-300 whitespace-nowrap font-medium font-mono">${fechaNica}</td>
                 <td class="text-left font-medium text-slate-900 dark:text-slate-100 whitespace-normal break-words leading-relaxed">${escapeHtml(r.cliente || '--')}</td>
+                <td class="text-center font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">${r.rms ? escapeHtml(r.rms) : '<span class="text-slate-400 italic">--</span>'}</td>
                 <td class="text-left text-slate-700 dark:text-slate-300 whitespace-normal break-words leading-relaxed">${escapeHtml(r.descripcion || '--')}</td>
                 <td class="text-center font-bold text-slate-900 dark:text-white font-mono text-xs">${escapeHtml(r.modelo || '--')}</td>
                 <td class="text-center">${r.serie ? `<span class="serie-chip">${escapeHtml(r.serie)}</span>` : '<span class="text-slate-400 text-xs italic">S/N</span>'}</td>
@@ -1465,7 +1466,7 @@
             console.warn("Estilos de Hoja 1 omitidos:", e);
         }
 
-        // 2. Datos para Hoja 2: Detalle de Casos (14 columnas exactas, Col G Modelo, fechas formato Nicaragua, No. Orden Marca en blanco si no tiene portal)
+        // 2. Datos para Hoja 2: Detalle de Casos (15 columnas A-O: RMS Col F junto a Descripción Col G, Modelo Col H, fechas DD/MM/AAAA)
         const rowsHoja2 = [
             ["SILVA INTERNACIONAL S.A."],
             ["AUDITORÍA DETALLADA DE CASOS DE GARANTÍA POR MARCA"],
@@ -1475,7 +1476,7 @@
 
         const headersH2 = [
             "No. OT", "Marca", "No. Orden Marca", "Fecha Ingreso",
-            "Cliente", "Descripción del Producto", "Modelo", "Serie del Equipo",
+            "Cliente", "RMS", "Descripción del Producto", "Modelo", "Serie del Equipo",
             "Categoría", "Tipo de Garantía", "Fecha Diagnóstico", "Días Diagnóstico",
             "Fecha Cierre", "Días Cierre"
         ];
@@ -1488,6 +1489,7 @@
                 r.no_caso_marca || "", // Si no tiene portal, va en blanco "" para control de auditoría
                 formatFechaNica(r.fecha, true),
                 r.cliente || "",
+                r.rms || "",
                 r.descripcion || "",
                 r.modelo || "",
                 r.serie || "",
@@ -1537,14 +1539,15 @@
                         if (c === 0) { fontBold = true; fontColor = "0F172A"; }
                         else if (c === 1) { fontBold = true; fontColor = "1E3A8A"; }
                         else if (c === 2) { fontColor = "334155"; }
-                        else if (c === 4 || c === 5) { align = "left"; }
-                        else if (c === 6) { fontBold = true; fontColor = "0F172A"; }
-                        else if (c === 11) {
+                        else if (c === 4 || c === 6) { align = "left"; }
+                        else if (c === 5) { fontColor = "334155"; }
+                        else if (c === 7) { fontBold = true; fontColor = "0F172A"; }
+                        else if (c === 12) {
                             fontBold = (ws2[ref].v !== "-");
                             fontColor = "047857";
                             cellBg = isOdd ? "ECFDF5" : "F0FDF4";
                         }
-                        else if (c === 13) {
+                        else if (c === 14) {
                             fontBold = (ws2[ref].v !== "-");
                             fontColor = "7C3AED";
                             cellBg = isOdd ? "F5F3FF" : "FAF5FF";
@@ -1553,11 +1556,11 @@
                         ws2[ref].s = {
                             font: { name: "Calibri", sz: 10, bold: fontBold, color: { rgb: fontColor } },
                             fill: { fgColor: { rgb: cellBg } },
-                            alignment: { horizontal: align, vertical: "center", wrapText: (c === 4 || c === 5) },
+                            alignment: { horizontal: align, vertical: "center", wrapText: (c === 4 || c === 6) },
                             border: EXCEL_STYLES.borderData
                         };
                         if (typeof ws2[ref].v === 'number') {
-                            ws2[ref].z = (c === 11 || c === 13) ? "0.0" : "#,##0";
+                            ws2[ref].z = (c === 12 || c === 14) ? "0.0" : "#,##0";
                         }
                     }
                 }
@@ -1570,8 +1573,9 @@
                 { wch: 22 }, // No. Orden Marca
                 { wch: 20 }, // Fecha Ingreso
                 { wch: 32 }, // Cliente
-                { wch: 44 }, // Descripcion
-                { wch: 24 }, // Modelo (Col G)
+                { wch: 15 }, // RMS (Col F)
+                { wch: 44 }, // Descripcion (Col G)
+                { wch: 24 }, // Modelo (Col H)
                 { wch: 20 }, // Serie
                 { wch: 24 }, // Categoria
                 { wch: 22 }, // Tipo Garantia
@@ -1581,7 +1585,7 @@
                 { wch: 16 }  // Dias Cierre
             ];
 
-            ws2['!autofilter'] = { ref: `A5:N${rowsHoja2.length}` };
+            ws2['!autofilter'] = { ref: `A5:O${rowsHoja2.length}` };
         } catch (e) {
             console.warn("Estilos de Hoja 2 omitidos:", e);
         }
@@ -1627,7 +1631,7 @@
 
         const headers = [
             "No. OT", "Marca", "No. Orden Marca", "Fecha Ingreso",
-            "Cliente", "Descripción del Producto", "Modelo", "Serie del Equipo",
+            "Cliente", "RMS", "Descripción del Producto", "Modelo", "Serie del Equipo",
             "Categoría", "Tipo de Garantía", "Fecha Diagnóstico", "Días Diagnóstico",
             "Fecha Cierre", "Días Cierre"
         ];
@@ -1640,6 +1644,7 @@
                 r.no_caso_marca || "", // En blanco si no se registró en portal
                 formatFechaNica(r.fecha, true),
                 r.cliente || "",
+                r.rms || "",
                 r.descripcion || "",
                 r.modelo || "",
                 r.serie || "",
@@ -1688,14 +1693,15 @@
                         if (c === 0) { fontBold = true; fontColor = "0F172A"; }
                         else if (c === 1) { fontBold = true; fontColor = "1E3A8A"; }
                         else if (c === 2) { fontColor = "334155"; }
-                        else if (c === 4 || c === 5) { align = "left"; }
-                        else if (c === 6) { fontBold = true; fontColor = "0F172A"; }
-                        else if (c === 11) {
+                        else if (c === 4 || c === 6) { align = "left"; }
+                        else if (c === 5) { fontColor = "334155"; }
+                        else if (c === 7) { fontBold = true; fontColor = "0F172A"; }
+                        else if (c === 12) {
                             fontBold = (ws[ref].v !== "-");
                             fontColor = "047857";
                             cellBg = isOdd ? "ECFDF5" : "F0FDF4";
                         }
-                        else if (c === 13) {
+                        else if (c === 14) {
                             fontBold = (ws[ref].v !== "-");
                             fontColor = "7C3AED";
                             cellBg = isOdd ? "F5F3FF" : "FAF5FF";
@@ -1704,11 +1710,11 @@
                         ws[ref].s = {
                             font: { name: "Calibri", sz: 10, bold: fontBold, color: { rgb: fontColor } },
                             fill: { fgColor: { rgb: cellBg } },
-                            alignment: { horizontal: align, vertical: "center", wrapText: (c === 4 || c === 5) },
+                            alignment: { horizontal: align, vertical: "center", wrapText: (c === 4 || c === 6) },
                             border: EXCEL_STYLES.borderData
                         };
                         if (typeof ws[ref].v === 'number') {
-                            ws[ref].z = (c === 11 || c === 13) ? "0.0" : "#,##0";
+                            ws[ref].z = (c === 12 || c === 14) ? "0.0" : "#,##0";
                         }
                     }
                 }
@@ -1721,8 +1727,9 @@
                 { wch: 22 }, // No. Orden Marca
                 { wch: 20 }, // Fecha Ingreso
                 { wch: 32 }, // Cliente
-                { wch: 44 }, // Descripcion
-                { wch: 24 }, // Modelo (Col G)
+                { wch: 15 }, // RMS (Col F)
+                { wch: 44 }, // Descripcion (Col G)
+                { wch: 24 }, // Modelo (Col H)
                 { wch: 20 }, // Serie
                 { wch: 24 }, // Categoria
                 { wch: 22 }, // Tipo Garantia
@@ -1732,7 +1739,7 @@
                 { wch: 16 }  // Dias Cierre
             ];
 
-            ws['!autofilter'] = { ref: `A5:N${rows.length}` };
+            ws['!autofilter'] = { ref: `A5:O${rows.length}` };
         } catch (e) {
             console.warn("Estilos de exportación omitidos:", e);
         }
