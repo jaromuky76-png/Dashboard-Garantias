@@ -193,7 +193,7 @@ def classify_category(desc, marca, act="", mod=""):
 
     # 3. Línea Blanca (Electrodomésticos mayores)
     lb_keywords = [
-        "REFRIGERAD", "TORRE DE LAVADO", "CENTRO DE LAVADO",
+        "REFRIGERAD", "REGRIGERAD", "TORRE DE LAVADO", "CENTRO DE LAVADO",
         "CARGA SUPERIOR", "CARGA FRONTAL", "CONGELADOR", "FREEZER", "MICROONDAS",
         "MICROONDA", "ESTUFA", "COCINA", "QUEMADORES", "HORNO", "CAMPANA",
         "EXTRACTOR DE GRASA", "DISPENSADOR", "GP-DISP", "OASIS", "ENFRIADOR",
